@@ -1,0 +1,18 @@
+node_modules/
+.next/
+out/
+build/
+
+# Env — Operação Fortaleza: cobrir TODO .env* (antes só .env/.env*.local eram
+# ignorados; .env.vercel e .env.production.vercel ficavam de fora e vazariam
+# num futuro git init). Exceção explícita: .env.example (template sem segredo).
+.env
+.env.*
+!.env.example
+
+*.log
+.DS_Store
+next-env.d.ts
+prisma/dev.db
+tsconfig.tsbuildinfo
+.vercel

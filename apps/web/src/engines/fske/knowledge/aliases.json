@@ -1,0 +1,26 @@
+{
+  "tv": "tv", "televisao": "tv", "televisor": "tv", "smart tv": "tv", "smarttv": "tv",
+
+  "ssd": "storage", "nvme": "storage", "pcie": "storage", "m2": "storage", "m.2": "storage",
+  "sata": "storage", "hd externo": "storage", "pendrive": "storage",
+
+  "galaxy": "samsung-galaxy", "samsung galaxy": "samsung-galaxy",
+  "celular galaxy": "samsung-galaxy", "smartphone galaxy": "samsung-galaxy",
+
+  "iphone": "apple-iphone",
+
+  "ar condicionado": "climatization", "ar-condicionado": "climatization",
+  "climatizador": "climatization", "split": "climatization", "windfree": "climatization",
+
+  "cooktop": "kitchen", "fogao": "kitchen", "lava-loucas": "kitchen", "lava loucas": "kitchen",
+  "airfryer": "kitchen", "air fryer": "kitchen",
+
+  "lava e seca": "laundry", "maquina de lavar": "laundry", "lavadora": "laundry", "secadora": "laundry",
+
+  "geladeira": "refrigeration", "refrigerador": "refrigeration", "freezer": "refrigeration",
+
+  "tenis": "footwear", "sneaker": "footwear",
+
+  "notebook gamer": "notebook", "laptop gamer": "notebook",
+  "monitor gamer": "monitor", "monitor gaming": "monitor"
+}

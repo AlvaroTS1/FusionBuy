@@ -1,0 +1,35 @@
+{
+  "electronics": { "label": "Eletrônicos", "parent": null, "terms": [], "icon": "🔌" },
+  "smartphones": { "label": "Smartphones", "parent": "electronics", "terms": ["smartphone", "celular", "iphone", "telefone"], "icon": "📱" },
+  "tablet": { "label": "Tablets", "parent": "electronics", "terms": ["tablet", "ipad"], "icon": "📓" },
+  "tv": { "label": "TVs", "parent": "electronics", "terms": ["tv", "televisao", "televisor", "smart tv"], "icon": "📺" },
+  "media-player": { "label": "Streaming", "parent": "electronics", "terms": ["apple tv", "chromecast", "fire tv", "tv box"], "icon": "📡" },
+  "audio": { "label": "Áudio", "parent": "electronics", "terms": ["fone", "headset", "headphone", "caixa de som", "soundbar", "airpods", "buds", "earbuds"], "icon": "🎧" },
+  "monitor": { "label": "Monitores", "parent": "electronics", "terms": ["monitor", "display gamer", "ultrawide"], "icon": "🖥️" },
+  "storage": { "label": "Armazenamento", "parent": "electronics", "terms": ["ssd", "nvme", "pcie", "m.2", "m2", "sata", "hd externo", "pendrive"], "icon": "💾" },
+  "notebook": { "label": "Notebooks", "parent": "electronics", "terms": ["notebook", "laptop", "ultrabook", "macbook"], "icon": "💻" },
+  "wearables": { "label": "Relógios Inteligentes", "parent": "electronics", "terms": ["smartwatch", "relogio inteligente", "pulseira inteligente"], "icon": "⌚" },
+  "hardware": { "label": "Hardware", "parent": "electronics", "terms": ["placa de video", "processador", "placa mae", "gabinete", "fonte", "cooler"], "icon": "🔧" },
+  "camera": { "label": "Câmeras", "parent": "electronics", "terms": ["camera", "gopro"], "icon": "📷" },
+  "drone": { "label": "Drones", "parent": "electronics", "terms": ["drone", "quadcopter"], "icon": "🚁" },
+
+  "home-appliances": { "label": "Eletrodomésticos", "parent": null, "terms": [], "icon": "🏠" },
+  "climatization": { "label": "Ar Condicionado", "parent": "home-appliances", "terms": ["ar condicionado", "ar-condicionado", "climatizador", "split", "windfree", "cassete", "hi wall"], "icon": "❄️" },
+  "kitchen": { "label": "Cozinha", "parent": "home-appliances", "terms": ["cooktop", "fogao", "forno", "microondas", "coifa", "airfryer", "air fryer", "lava-loucas", "lava loucas"], "icon": "🍳" },
+  "laundry": { "label": "Lava e Seca", "parent": "home-appliances", "terms": ["lava e seca", "lavadora", "secadora", "maquina de lavar"], "icon": "🧺" },
+  "refrigeration": { "label": "Geladeiras", "parent": "home-appliances", "terms": ["geladeira", "refrigerador", "freezer"], "icon": "🧊" },
+  "small-appliances": { "label": "Pequenos Eletrodomésticos", "parent": "home-appliances", "terms": ["aspirador", "liquidificador", "cafeteira"], "icon": "🔌" },
+  "personal-care": { "label": "Cuidados Pessoais", "parent": "home-appliances", "terms": ["barbeador", "aparador", "escova eletrica", "depilador", "secador de cabelo"], "icon": "🪒" },
+  "lighting": { "label": "Iluminação", "parent": "home-appliances", "terms": ["lampada", "luminaria", "fita led"], "icon": "💡" },
+
+  "footwear": { "label": "Calçados", "parent": null, "terms": ["tenis", "sneaker", "chuteira", "sapato", "sandalia", "chinelo"], "icon": "👟" },
+  "apparel": { "label": "Roupas", "parent": null, "terms": ["camiseta", "camisa", "camiseta polo", "polo", "calca", "jaqueta", "moletom", "meia", "meias", "shorts", "bermuda", "calcao", "regata", "cueca", "sutia", "luva", "agasalho", "corta vento", "legging", "colete", "vestido", "saia", "top", "blusa", "sueter", "cardigan", "parka", "jogger", "macacao", "blazer", "casaco", "conjunto", "abrigo"], "icon": "👕" },
+  "headwear": { "label": "Bonés", "parent": null, "terms": ["bone", "touca", "chapeu"], "icon": "🧢" },
+  "bags": { "label": "Mochilas", "parent": null, "terms": ["mochila", "bolsa", "sacola", "bolsa termica"], "icon": "🎒" },
+
+  "perfume": { "label": "Perfumaria", "parent": null, "terms": ["perfume", "colonia"], "icon": "🌸" },
+  "beauty": { "label": "Beleza", "parent": null, "terms": ["shampoo", "batom", "desodorante"], "icon": "💄" },
+
+  "furniture": { "label": "Móveis", "parent": null, "terms": ["cadeira", "mesa", "poltrona", "estante"], "icon": "🪑" },
+  "games": { "label": "Games", "parent": null, "terms": ["console", "playstation", "xbox", "nintendo"], "icon": "🎮" }
+}

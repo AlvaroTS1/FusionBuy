@@ -1,0 +1,16 @@
+{
+  "smartphones": ["audio", "climatization", "kitchen", "laundry", "refrigeration", "small-appliances"],
+  "audio": ["smartphones", "tv", "climatization", "kitchen", "laundry", "refrigeration", "small-appliances"],
+  "monitor": ["notebook", "tv", "climatization", "kitchen", "laundry", "refrigeration", "small-appliances"],
+  "notebook": ["monitor", "tv", "climatization", "kitchen", "laundry", "refrigeration", "small-appliances"],
+  "tv": ["monitor", "smartphones", "audio", "climatization", "kitchen", "laundry", "refrigeration", "small-appliances"],
+  "storage": ["smartphones", "tv", "audio", "climatization", "kitchen", "laundry", "refrigeration", "small-appliances"],
+  "climatization": ["smartphones", "audio", "tv", "monitor", "notebook", "storage", "kitchen", "laundry", "refrigeration"],
+  "kitchen": ["smartphones", "audio", "tv", "monitor", "notebook", "storage", "climatization", "laundry", "refrigeration"],
+  "laundry": ["smartphones", "audio", "tv", "monitor", "notebook", "storage", "climatization", "kitchen", "refrigeration"],
+  "refrigeration": ["smartphones", "audio", "tv", "monitor", "notebook", "storage", "climatization", "kitchen", "laundry"],
+  "small-appliances": ["smartphones", "audio", "tv", "monitor", "notebook", "storage"],
+  "footwear": ["apparel"],
+  "apparel": ["footwear"],
+  "wearables": ["smartphones"]
+}

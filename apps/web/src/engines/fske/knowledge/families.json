@@ -1,0 +1,40 @@
+{
+  "samsung-galaxy": {
+    "label": "Galaxy Smartphones",
+    "brand": "samsung",
+    "category": "smartphones",
+    "terms": ["galaxy"],
+    "icon": "📱",
+    "lines": {
+      "s": { "label": "Galaxy S", "prefixes": ["s"] },
+      "a": { "label": "Galaxy A", "prefixes": ["a"] },
+      "fe": { "label": "Galaxy FE", "prefixes": ["fe"] },
+      "fold": { "label": "Galaxy Fold", "prefixes": ["fold", "z fold"] },
+      "flip": { "label": "Galaxy Flip", "prefixes": ["flip", "z flip"] },
+      "note": { "label": "Galaxy Note", "prefixes": ["note"] }
+    }
+  },
+  "samsung-tv": { "label": "TVs", "brand": "samsung", "category": "tv", "terms": ["qled", "crystal uhd", "neo qled", "the frame", "vision ai"], "icon": "📺" },
+  "samsung-monitor": { "label": "Monitores", "brand": "samsung", "category": "monitor", "terms": ["odyssey", "viewfinity"], "icon": "🖥️" },
+  "samsung-audio": { "label": "Galaxy Buds", "brand": "samsung", "category": "audio", "terms": ["galaxy buds", "hw-"], "icon": "🎧" },
+  "samsung-watch": { "label": "Galaxy Watch", "brand": "samsung", "category": "wearables", "terms": ["galaxy watch"], "icon": "⌚" },
+  "samsung-climate": { "label": "Ar Condicionado", "brand": "samsung", "category": "climatization", "terms": ["windfree"], "icon": "❄️" },
+  "samsung-white-line": { "label": "Linha Branca", "brand": "samsung", "category": ["kitchen", "laundry", "refrigeration"], "terms": ["bespoke", "ecobubble"], "icon": "🏠" },
+
+  "apple-iphone": { "label": "iPhone", "brand": "apple", "category": "smartphones", "terms": ["iphone"], "icon": "📱" },
+  "apple-macbook": { "label": "MacBook", "brand": "apple", "category": "notebook", "terms": ["macbook"], "icon": "💻" },
+  "apple-ipad": { "label": "iPad", "brand": "apple", "category": "tablet", "terms": ["ipad"], "icon": "📓" },
+  "apple-watch": { "label": "Apple Watch", "brand": "apple", "category": "wearables", "terms": ["apple watch"], "icon": "⌚" },
+  "apple-airpods": { "label": "AirPods", "brand": "apple", "category": "audio", "terms": ["airpods"], "icon": "🎧" },
+  "apple-tv": { "label": "Apple TV", "brand": "apple", "category": "media-player", "terms": ["apple tv"], "icon": "📡" },
+  "apple-display": { "label": "Monitores", "brand": "apple", "category": "monitor", "terms": ["studio display", "pro display xdr"], "icon": "🖥️" },
+
+  "nike-running": { "label": "Running", "brand": "nike", "category": "footwear", "terms": ["pegasus", "vomero", "invincible", "running"], "icon": "🏃" },
+  "nike-casual": { "label": "Casual", "brand": "nike", "category": "footwear", "terms": ["air force", "air max", "cortez"], "icon": "👟" },
+  "nike-futebol": { "label": "Futebol", "brand": "nike", "category": "footwear", "terms": ["chuteira", "futsal", "mercurial", "phantom", "tiempo"], "icon": "⚽" },
+  "nike-basquete": { "label": "Basquete", "brand": "nike", "category": "footwear", "terms": ["basquete", "basketball", "lebron", "kd", "kyrie"], "icon": "🏀" },
+  "nike-training": { "label": "Academia", "brand": "nike", "category": "footwear", "terms": ["academia", "training", "metcon"], "icon": "🏋️" },
+
+  "adidas-originals": { "label": "Originals", "brand": "adidas", "category": "footwear", "terms": ["superstar", "stan smith", "samba", "originals"], "icon": "👟" },
+  "adidas-running": { "label": "Running", "brand": "adidas", "category": "footwear", "terms": ["ultraboost", "adizero", "duramo"], "icon": "🏃" }
+}

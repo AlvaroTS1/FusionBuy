@@ -1,0 +1,16 @@
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: fusionbuy-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: fusion
+      POSTGRES_PASSWORD: fusion
+      POSTGRES_DB: fusionbuy
+    ports:
+      - "5433:5432"
+    volumes:
+      - fusionbuy_pgdata:/var/lib/postgresql/data
+
+volumes:
+  fusionbuy_pgdata:

@@ -1,0 +1,222 @@
+// Fusion Buy AI — schema Prisma (Fase 4 + estrutura p/ Fases 9/10)
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Brand {
+  id       String    @id @default(cuid())
+  name     String    @unique
+  slug     String    @unique
+  products Product[]
+}
+
+model Category {
+  id       String    @id @default(cuid())
+  name     String    @unique
+  slug     String    @unique
+  parentId String?
+  products Product[]
+}
+
+model Product {
+  id          String   @id @default(cuid())
+  title       String
+  description String
+  imageUrl    String
+  attributes  Json
+  rating      Float    @default(0)
+  ratingCount Int      @default(0)
+  popularity  Int      @default(0)
+  brandId     String
+  categoryId  String
+  brand       Brand    @relation(fields: [brandId], references: [id])
+  category    Category @relation(fields: [categoryId], references: [id])
+  offers      Offer[]
+
+  @@index([categoryId])
+  @@index([brandId])
+}
+
+model Offer {
+  id           String  @id @default(cuid())
+  store        String
+  connector    String
+  priceBRL     Float
+  url          String
+  inStock      Boolean @default(true)
+  freeShipping Boolean @default(false)
+  installments String?
+  productId    String
+  product      Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@index([productId])
+}
+
+// ---- Fase 9 (Auth) / Fase 10 (Assinatura) — estrutura pronta ----
+model User {
+  id           String        @id @default(cuid())
+  email        String        @unique
+  name         String?
+  image        String?
+  createdAt    DateTime      @default(now())
+  favorites    Favorite[]
+  subscription Subscription?
+}
+
+model Favorite {
+  id        String   @id @default(cuid())
+  userId    String
+  productId String
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, productId])
+}
+
+model Subscription {
+  id        String   @id @default(cuid())
+  userId    String   @unique
+  plan      String   @default("fusion-buy-plus")
+  status    String   @default("inactive") // active | inactive | past_due | canceled
+  provider  String? // stripe | mercadopago
+  externalId String?
+  updatedAt DateTime @updatedAt
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+// ---- Fusion Identity + Memory (Sprint 11) — persistência pronta ----
+// Modelos aditivos e independentes (userId sem FK) para não tocar nos existentes.
+model UserProfile {
+  id        String   @id @default(cuid())
+  userId    String   @unique
+  name      String?
+  avatarUrl String?
+  createdAt DateTime @default(now())
+}
+
+model UserPreferences {
+  id        String   @id @default(cuid())
+  userId    String   @unique
+  data      Json
+  updatedAt DateTime @updatedAt
+}
+
+model UserSettings {
+  id        String   @id @default(cuid())
+  userId    String   @unique
+  theme     String   @default("system")
+  language  String   @default("pt-BR")
+  currency  String   @default("BRL")
+  updatedAt DateTime @updatedAt
+}
+
+model UserSession {
+  id        String   @id @default(cuid())
+  userId    String
+  token     String   @unique
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+}
+
+model SearchHistory {
+  id          String   @id @default(cuid())
+  userId      String
+  query       String
+  source      String   @default("text")
+  resultCount Int      @default(0)
+  at          DateTime @default(now())
+
+  @@index([userId])
+}
+
+model UserCollection {
+  id         String   @id @default(cuid())
+  userId     String
+  name       String
+  icon       String   @default("📦")
+  note       String   @default("")
+  productIds Json
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([userId])
+}
+
+// ---- Release Candidate 1.0 — Objetivos 3/4/10: memória permanente ----
+// Guarda o MemorySnapshot inteiro (histórico, favoritos, coleções, preferências)
+// como um blob por usuário — o cliente (localStorage) continua sendo o cache
+// rápido; este registro é a cópia durável usada para nunca perder histórico
+// e sincronizar entre dispositivos. Um blob (em vez de tabelas granulares)
+// porque o MemoryEngine já define o formato completo em MemorySnapshot — não
+// precisamos reimplementar a lógica de cada repositório no banco.
+model MemorySnapshot {
+  id        String   @id @default(cuid())
+  userId    String   @unique
+  data      Json
+  updatedAt DateTime @updatedAt
+}
+
+// ---- Operação Feed Engine — catálogo oficial sincronizado (banco local) ----
+// Aditivos e independentes (sem FK para tabelas existentes). PrismaFeedStore
+// só é usado quando DATABASE_URL existe; sem banco, o Feed Engine roda em
+// memória (InMemoryFeedStore) com a mesma limitação já documentada em outros
+// stores deste projeto (reseta em cada cold start).
+model FeedMerchant {
+  id               String    @id @default(cuid())
+  merchantKey      String    @unique
+  merchantName     String
+  awinAdvertiserId Int
+  feedId           String
+  status           String    @default("idle") // idle | syncing | ready | error
+  productCount     Int       @default(0)
+  lastSyncAt       DateTime?
+  lastDurationMs   Int?
+  lastError        String?
+  retryCount       Int       @default(0) // zera em sucesso; incrementa em falha (backoff exponencial, ver scheduler.ts)
+  nextRetryAt      DateTime? // orquestrador V2 — não tenta de novo antes disso (evita martelar merchant com falha persistente)
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+}
+
+model FeedProduct {
+  id           String   @id @default(cuid())
+  merchantKey  String
+  merchantName String
+  externalId   String // aw_product_id ou merchant_product_id (SKU) — chave de diff
+  gtin         String?
+  title        String
+  description  String
+  brand        String
+  category     String
+  priceBRL     Float
+  imageUrl     String
+  deeplink     String
+  inStock      Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@unique([merchantKey, externalId])
+  @@index([merchantKey])
+}
+
+// ---- Release Candidate 1.0 — Objetivo 9: alertas (registro real, sem envio ainda) ----
+model PriceAlert {
+  id        String   @id @default(cuid())
+  userId    String
+  productId String
+  kind      String // "price_drop" | "back_in_stock" | "favorite_update"
+  // Preco no momento em que o alerta foi criado — referencia REAL para comparar depois.
+  referencePriceBRL Float?
+  createdAt DateTime @default(now())
+  triggeredAt DateTime?
+
+  @@index([userId])
+  @@index([productId])
+}

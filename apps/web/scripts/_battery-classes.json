@@ -1,0 +1,19 @@
+{
+  "hardware": ["memória RAM", "RAM DDR4", "RAM DDR5", "SSD", "NVMe", "placa de vídeo", "RTX 4060", "RTX 4070", "processador Ryzen", "CPU", "placa-mãe", "fonte para PC", "gabinete gamer", "cooler para CPU", "watercooler"],
+  "modelos_numericos": ["iPhone 15", "iPhone 13", "RTX 4060", "RTX4060", "RTX 4070", "DDR4", "DDR5", "PS5", "iPhone 16", "Galaxy S24"],
+  "acessorios": ["capa para iPhone", "capa para iPhone 15", "película iPhone", "película iPhone 15", "pelicula iPhone", "carregador Samsung", "controle remoto TV", "suporte para monitor", "cabo USB", "carregador notebook", "cabo notebook", "bateria notebook", "capa Samsung", "capa iPhone", "carregador iPhone"],
+  "pecas": ["caixa para processador Ryzen", "pé para microondas", "peça de reposição lavadora", "registro máquina de lavar", "válvula lavadora", "mangueira lavadora", "filtro geladeira", "correia liquidificador", "hélice ventilador", "resistência chuveiro"],
+  "midia": ["livro sobre geladeira", "manual de iPhone 15", "livro sobre PC", "manual notebook", "guia do usuário TV", "livro receitas air fryer", "manual lavadora", "guia iPhone", "livro tênis Nike", "manual monitor"],
+  "embalagens": ["caixa para Ryzen 5", "caixa vazia iPhone", "embalagem RTX 4060", "caixa CPU", "box RAM"],
+  "genericas": ["geladeira", "iPhone", "iPhone 15", "monitor", "microondas", "aspirador", "PC", "processador", "notebook", "TV", "mouse", "teclado", "tênis", "perfume", "shampoo"],
+  "com_preposicao": ["capa para iPhone", "caixa para processador Ryzen", "suporte para monitor", "lavadora de alta pressão", "monitor de pressão arterial", "carregador para Samsung", "cabo para notebook", "controle para TV", "bateria para notebook", "manual para iPhone"],
+  "com_acento": ["máquina de lavar", "geladeira Electrolux", "película iPhone", "aspirador robô", "memória RAM", "placa de vídeo", "câmera digital", "válvula lavadora", "processador Ryzen", "bateria notebook"],
+  "sem_acento": ["maquina de lavar", "geladeira Electrolux", "pelicula iPhone", "aspirador robo", "memoria RAM", "placa de video", "camera digital", "valvula lavadora", "processador Ryzen", "bateria notebook"],
+  "colados_separados": ["RTX4060", "RTX 4060", "RTX-4060", "iPhone15", "iPhone 15", "DDR4", "DDR 4", "PS5", "PS 5"],
+  "negativas_contraditorias": ["lavadora de alta pressão", "monitor de pressão arterial", "processador de alimentos", "caixa para processador Ryzen", "livro sobre geladeira", "capa para iPhone", "película iPhone", "pé para microondas", "controle remoto", "mouse pad"],
+  "colisoes_lexicais": ["PC", "TV", "SSD", "RAM", "USB", "GPU", "CPU", "iPhone Pro", "iPhone Max", "Air", "fonte para PC", "PSU"],
+  "object_subtypes": ["película iPhone", "capa iPhone", "carregador notebook", "cabo notebook", "suporte monitor", "bateria notebook", "carregador Samsung", "cabo USB", "capa Samsung", "controle remoto TV"],
+  "casos_criticos_repetidos_1": ["película iPhone", "pelicula iPhone", "iPhone 16", "Galaxy S24", "carregador notebook", "bateria notebook", "fonte para PC", "microondas", "máquina de lavar", "maquina de lavar"],
+  "casos_criticos_repetidos_2": ["película iPhone", "pelicula iPhone", "iPhone 16", "Galaxy S24", "carregador notebook", "bateria notebook", "fonte para PC", "microondas", "máquina de lavar", "maquina de lavar"],
+  "casos_criticos_repetidos_3": ["película iPhone", "pelicula iPhone", "iPhone 16", "Galaxy S24", "carregador notebook", "bateria notebook", "fonte para PC", "microondas", "máquina de lavar", "maquina de lavar"]
+}

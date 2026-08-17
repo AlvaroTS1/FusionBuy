@@ -1,0 +1,20 @@
+# Dependências e artefatos de build (em qualquer subpasta, incl. apps/web)
+node_modules/
+.next/
+out/
+build/
+dist/
+
+# Ambiente / segredos — nunca versionar
+.env
+.env.local
+.env*.local
+
+# Logs e caches
+*.log
+tsconfig.tsbuildinfo
+.vercel
+
+# SO
+.DS_Store
+Thumbs.db
