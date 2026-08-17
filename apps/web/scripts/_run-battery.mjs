@@ -19,14 +19,19 @@ for (const [className, queries] of Object.entries(classes)) {
     i++;
     let data;
     try {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 20000);
       const res = await fetch("https://fusionbuy.atssistemas.ia.br/api/search", {
         method: "POST",
         headers: { "Content-Type": "application/json; charset=utf-8" },
         body: JSON.stringify({ text: q }),
+        signal: controller.signal,
       });
+      clearTimeout(timer);
       data = await res.json();
     } catch (e) {
       data = { error: String(e) };
+      console.log(`  [${i}] TIMEOUT/ERROR on "${q}": ${e}`);
     }
     const top1 = data.results?.[0];
     const off = top1?.offers?.[0];
