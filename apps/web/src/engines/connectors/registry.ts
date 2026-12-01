@@ -8,7 +8,7 @@ import type { ConnectorStatus, MarketplaceConnector } from "./connector";
 import { SeedConnector } from "./seed-connector";
 import { MercadoLivreConnector } from "./mercadolivre-connector";
 import { GoogleShoppingConnector } from "./google-shopping-connector";
-import { ShopeeConnector } from "./shopee-connector";
+import { ShopeeAffiliateConnector } from "./shopee-affiliate/shopee-affiliate-connector";
 import { MagaluConnector } from "./magalu-connector";
 import { NetshoesConnector } from "./netshoes-connector";
 import { AmazonConnector } from "./amazon-connector";
@@ -46,7 +46,10 @@ export class ConnectorRegistry {
       new AmazonConnector(),
       new MagaluConnector(),
       new NetshoesConnector(),
-      new ShopeeConnector(),
+      // Shopee: programa de AFILIADOS (catálogo + link rastreado). O antigo
+      // ShopeeConnector (Open Platform = API de vendedor) nunca buscou nada e
+      // aparecia como "configurado" só por ter SHOPEE_PARTNER_ID — saiu da busca.
+      new ShopeeAffiliateConnector(),
       new AliExpressConnector(),
       new GoogleShoppingConnector(),
       new OpenFoodFactsConnector(),

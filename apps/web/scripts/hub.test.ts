@@ -150,7 +150,7 @@ async function run() {
   const offH = report.adapters.find((a) => a.id === "openfoodfacts");
   check("Open Food Facts = READY", offH?.state === "READY");
   // Caminho de busca legado permanece intacto.
-  check("registry.status() (legado) continua funcionando", reg.status().length === 9 && reg.active().some((c) => c.id === "seed"));
+  check("registry.status() lista as 9 fontes legadas + 3 oficiais, todas com metadados de fonte", reg.status().length === 12 && reg.status().every((s) => Boolean(s.source)) && reg.active().some((c) => c.id === "seed"));
 
   console.log(`\nRESULTADO: ${passed} passaram, ${failed} falharam\n`);
   if (failed > 0) process.exit(1);
