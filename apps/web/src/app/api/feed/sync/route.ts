@@ -34,7 +34,9 @@ import { feedConfig } from "@/engines/feed/config";
 import { FeedOrchestrator } from "@/engines/feed/orchestrator";
 
 export const dynamic = "force-dynamic";
-export const maxDuration = 60;
+// 300s (teto da Vercel com Fluid Compute): feeds grandes (Casas Bahia, Adidas) não
+// cabiam em 60s e eram interrompidos no meio — catálogo ficava parcial.
+export const maxDuration = 300;
 
 /** Vercel Cron — autenticação padrão da própria plataforma (CRON_SECRET). */
 export async function GET(req: Request) {

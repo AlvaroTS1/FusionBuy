@@ -37,7 +37,7 @@ import type { FeedMerchantConfig, FeedSyncResult } from "./types";
 const log = logger.child("feed-orchestrator");
 
 const DEFAULT_CONCURRENCY = 6; // respeita conexões simultâneas razoáveis contra a Awin/Vercel
-const DEFAULT_BUDGET_MS = 45_000; // margem sob o maxDuration=60s da função que hospeda o orquestrador
+const DEFAULT_BUDGET_MS = 200_000; // margem sob o maxDuration=300s: um lote em curso pode levar até ~90s além disso
 
 export type DispatchMode = "due" | "all";
 export type MerchantOutcome = "ok" | "failed" | "deferred";

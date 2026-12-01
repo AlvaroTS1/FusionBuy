@@ -21,6 +21,7 @@
  * INTOCADO: aqui só descobrimos o feedId; quem monta a URL final é o mesmo
  * código de sempre.
  */
+import { logger } from "@/kernel/logger";
 import { parseCsvRecords } from "./csv-parser";
 import { feedConfig } from "./config";
 import type { FeedMerchantConfig } from "./types";
@@ -32,6 +33,23 @@ interface FeedListEntry {
   advertiserId: number;
   advertiserName: string;
   feedId: string;
+  /** "Joined"/"active" ou "Not Joined" — vazio quando a coluna não existe. */
+  membershipStatus: string;
+  /** Ex.: "BR" — vazio quando a coluna não existe. */
+  primaryRegion: string;
+}
+
+const log = logger.child("feed-discovery");
+
+/**
+ * Membership Status da lista de feeds. A doc só documenta o valor negativo
+ * ("Not Joined"), então "aprovado" = qualquer status preenchido que NÃO seja
+ * "not joined" e não indique pendência/recusa/suspensão.
+ */
+export function isJoinedStatus(status: string): boolean {
+  const s = status.trim().toLowerCase();
+  if (!s) return false;
+  return !/not\s*joined|pending|rejected|declined|suspended|closed|notjoined/.test(s);
 }
 
 function slug(s: string): string {
@@ -50,6 +68,8 @@ export function parseFeedListCsv(text: string): FeedListEntry[] {
   const idCol = findCol(header, "Advertiser ID");
   const nameCol = findCol(header, "Advertiser Name");
   const feedIdCol = findCol(header, "Feed ID");
+  const statusCol = findCol(header, "Membership Status");
+  const regionCol = findCol(header, "Primary Region");
   if (idCol === -1 || nameCol === -1 || feedIdCol === -1) return [];
 
   const out: FeedListEntry[] = [];
@@ -60,7 +80,11 @@ export function parseFeedListCsv(text: string): FeedListEntry[] {
     const advertiserName = row[nameCol]?.trim();
     const feedId = row[feedIdCol]?.trim();
     if (!Number.isFinite(advertiserId) || !advertiserName || !feedId) continue;
-    out.push({ advertiserId, advertiserName, feedId });
+    out.push({
+      advertiserId, advertiserName, feedId,
+      membershipStatus: statusCol === -1 ? "" : (row[statusCol] ?? "").trim(),
+      primaryRegion: regionCol === -1 ? "" : (row[regionCol] ?? "").trim(),
+    });
   }
   return out;
 }
@@ -86,25 +110,57 @@ export async function discoverFeedMerchants(): Promise<FeedMerchantConfig[]> {
     if (!res.ok) return cache?.merchants ?? [];
     const text = await res.text();
     const entries = parseFeedListCsv(text);
-    const joined = await joinedAdvertiserIds();
-
-    const seen = new Set<number>();
-    const merchants: FeedMerchantConfig[] = [];
-    for (const e of entries) {
-      if (!joined.has(e.advertiserId) || seen.has(e.advertiserId)) continue;
-      seen.add(e.advertiserId);
-      merchants.push({
-        merchantKey: slug(e.advertiserName),
-        merchantName: e.advertiserName,
-        awinAdvertiserId: e.advertiserId,
-        feedId: e.feedId,
-      });
-    }
+    const joined = await joinedAdvertiserIds().catch(() => new Set<number>());
+    const merchants = selectFeedMerchants(entries, joined);
+    log.info("feed discovery", {
+      feedListEntries: entries.length,
+      joinedViaPublisherApi: joined.size,
+      source: joined.size > 0 ? "publisher_api" : "membership_status_fallback",
+      merchants: merchants.length,
+    });
     cache = { at: Date.now(), merchants };
     return merchants;
-  } catch {
+  } catch (err) {
+    log.warn("feed discovery failed", { error: err instanceof Error ? err.message : String(err) });
     return cache?.merchants ?? []; // nunca lança — busca do usuário nunca pode travar por isso
   }
+}
+
+/**
+ * Função pura (testável): escolhe os feeds a sincronizar.
+ *
+ * - Aprovação: pela Publisher API (`joined`) quando ela responde; quando ela
+ *   falha/volta vazia (ex.: AWIN_OAUTH_TOKEN expirado — causa real de 01/12/2026,
+ *   que zerou a descoberta e congelou o catálogo), cai na coluna Membership
+ *   Status da própria lista de feeds, restrita à região BR.
+ * - TODOS os feeds de cada advertiser (antes só o 1º era baixado). O 1º feed
+ *   mantém a merchantKey histórica (slug do nome) para não órfãr produtos já
+ *   gravados; os seguintes ganham sufixo "-<feedId>".
+ */
+export function selectFeedMerchants(entries: FeedListEntry[], joined: Set<number>): FeedMerchantConfig[] {
+  const usePublisherApi = joined.size > 0;
+  const approved = (e: FeedListEntry) =>
+    usePublisherApi
+      ? joined.has(e.advertiserId)
+      : isJoinedStatus(e.membershipStatus) && (e.primaryRegion === "" || e.primaryRegion.toUpperCase() === "BR");
+
+  const seenFeeds = new Set<string>();
+  const feedsPerAdvertiser = new Map<number, number>();
+  const merchants: FeedMerchantConfig[] = [];
+  for (const e of entries) {
+    if (!approved(e) || seenFeeds.has(e.feedId)) continue;
+    seenFeeds.add(e.feedId);
+    const n = feedsPerAdvertiser.get(e.advertiserId) ?? 0;
+    feedsPerAdvertiser.set(e.advertiserId, n + 1);
+    const baseKey = slug(e.advertiserName);
+    merchants.push({
+      merchantKey: n === 0 ? baseKey : `${baseKey}-${e.feedId}`,
+      merchantName: e.advertiserName,
+      awinAdvertiserId: e.advertiserId,
+      feedId: e.feedId,
+    });
+  }
+  return merchants;
 }
 
 /** Só para testes. */

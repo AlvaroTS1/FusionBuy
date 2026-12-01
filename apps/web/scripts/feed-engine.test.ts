@@ -9,7 +9,7 @@ import { normalizeFeedRow, normalizeFeedRows } from "../src/engines/feed/normali
 import { computeFeedDiff } from "../src/engines/feed/importer";
 import { isStale, selectDueMerchants, computeBackoffMs } from "../src/engines/feed/scheduler";
 import { feedRecordToProduct, InMemoryFeedStore } from "../src/engines/feed/store";
-import { parseFeedListCsv } from "../src/engines/feed/discovery";
+import { parseFeedListCsv, selectFeedMerchants, isJoinedStatus } from "../src/engines/feed/discovery";
 import { FeedRegistry } from "../src/engines/feed/registry";
 import { FeedOrchestrator } from "../src/engines/feed/orchestrator";
 import type { FeedMerchantConfig, FeedProductRecord, FeedMerchantState } from "../src/engines/feed/types";
@@ -146,6 +146,30 @@ function run() {
   console.log("\n[16] Discovery — cabeçalho ausente/errado nunca lança, devolve vazio");
   const badList = parseFeedListCsv("col1,col2\nval1,val2\n");
   check("sem colunas esperadas -> []", badList.length === 0);
+
+  console.log("\n[16b] Discovery — selectFeedMerchants (token OAuth expirado + vários feeds por loja)");
+  {
+    const multi = parseFeedListCsv([
+      "Advertiser ID,Advertiser Name,Primary Region,Membership Status,Feed ID,Feed Name",
+      "17652,Nike BR,BR,Joined,5001,Nike Feed",
+      "17652,Nike BR,BR,Joined,5009,Nike Outlet Feed",
+      "79926,Adidas BR,BR,active,5002,Adidas Feed",
+      "9,Fragrancedirect,GB,Not Joined,9,IR feed",
+      "77,Loja Pendente,BR,Pending,77,Feed",
+      "88,UK Store,GB,Joined,88,Feed",
+    ].join("\n"));
+    const viaApi = selectFeedMerchants(multi, new Set([17652]));
+    check("com Publisher API: só advertisers aprovados por ela", viaApi.every((m) => m.awinAdvertiserId === 17652));
+    check("com Publisher API: os 2 feeds da Nike entram", viaApi.length === 2);
+    check("1º feed mantém a chave histórica", viaApi[0].merchantKey === "nike-br");
+    check("2º feed ganha sufixo do feedId", viaApi[1].merchantKey === "nike-br-5009");
+    const fallback = selectFeedMerchants(multi, new Set());
+    check(
+      "token expirado: cai no Membership Status, só BR aprovado",
+      fallback.map((m) => m.merchantKey).join(",") === "nike-br,nike-br-5009,adidas-br",
+    );
+    check("isJoinedStatus recusa Not Joined/Pending", !isJoinedStatus("Not Joined") && !isJoinedStatus("pending") && isJoinedStatus("Joined"));
+  }
 
   console.log("\n[17] CsvRecordParser — incremental, chunk arbitrário (corte no meio de um campo)");
   {
