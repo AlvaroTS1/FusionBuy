@@ -37,6 +37,10 @@ interface FeedListEntry {
   membershipStatus: string;
   /** Ex.: "BR" — vazio quando a coluna não existe. */
   primaryRegion: string;
+  /** Colunas opcionais da lista (vazias/0 quando não existem). */
+  feedName: string;
+  language: string;
+  products: number;
 }
 
 const log = logger.child("feed-discovery");
@@ -70,6 +74,9 @@ export function parseFeedListCsv(text: string): FeedListEntry[] {
   const feedIdCol = findCol(header, "Feed ID");
   const statusCol = findCol(header, "Membership Status");
   const regionCol = findCol(header, "Primary Region");
+  const feedNameCol = findCol(header, "Feed Name");
+  const languageCol = findCol(header, "Language");
+  const productsCol = findCol(header, "No of products");
   if (idCol === -1 || nameCol === -1 || feedIdCol === -1) return [];
 
   const out: FeedListEntry[] = [];
@@ -84,6 +91,9 @@ export function parseFeedListCsv(text: string): FeedListEntry[] {
       advertiserId, advertiserName, feedId,
       membershipStatus: statusCol === -1 ? "" : (row[statusCol] ?? "").trim(),
       primaryRegion: regionCol === -1 ? "" : (row[regionCol] ?? "").trim(),
+      feedName: feedNameCol === -1 ? "" : (row[feedNameCol] ?? "").trim(),
+      language: languageCol === -1 ? "" : (row[languageCol] ?? "").trim(),
+      products: productsCol === -1 ? 0 : Number.parseInt(row[productsCol] ?? "", 10) || 0,
     });
   }
   return out;
@@ -135,13 +145,23 @@ export async function discoverFeedMerchants(): Promise<FeedMerchantConfig[]> {
  */
 export const WATCHLIST = /aliexpress|kabum|magalu|magazine luiza|carrefour|casas bahia|ponto frio|extra\.com|americanas|submarino|samsung|dell|lenovo|acer|positivo|multilaser|centauro|netshoes|shopee/i;
 
-export function watchlistReport(entries: FeedListEntry[]): Array<{ name: string; id: number; status: string; region: string; feeds: number }> {
-  const byId = new Map<number, { name: string; id: number; status: string; region: string; feeds: number }>();
+type FeedDetail = { feedId: string; feedName: string; language: string; products: number };
+type WatchEntry = { name: string; id: number; status: string; region: string; feeds: number; feedDetails?: FeedDetail[] };
+
+/** Para lojas aprovadas, lista cada feed (nome, idioma, nº de produtos) — base para decidir quais importar. */
+export function watchlistReport(entries: FeedListEntry[]): WatchEntry[] {
+  const byId = new Map<number, WatchEntry>();
   for (const e of entries) {
     if (!WATCHLIST.test(e.advertiserName)) continue;
-    const cur = byId.get(e.advertiserId);
+    let cur = byId.get(e.advertiserId);
     if (cur) cur.feeds++;
-    else byId.set(e.advertiserId, { name: e.advertiserName, id: e.advertiserId, status: e.membershipStatus || "?", region: e.primaryRegion || "?", feeds: 1 });
+    else {
+      cur = { name: e.advertiserName, id: e.advertiserId, status: e.membershipStatus || "?", region: e.primaryRegion || "?", feeds: 1 };
+      byId.set(e.advertiserId, cur);
+    }
+    if (isJoinedStatus(e.membershipStatus)) {
+      (cur.feedDetails ??= []).push({ feedId: e.feedId, feedName: e.feedName, language: e.language, products: e.products });
+    }
   }
   return Array.from(byId.values());
 }
