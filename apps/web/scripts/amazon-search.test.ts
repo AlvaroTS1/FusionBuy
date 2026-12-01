@@ -18,7 +18,8 @@ function check(name: string, cond: boolean) {
 function run() {
   console.log("[1] Catálogo — 20 entradas reais, todas habilitadas por padrão");
   check("20 entradas", AMAZON_SEARCH_CATALOG.length === 20);
-  check("todas com affiliateUrl https://link.amazon/...", AMAZON_SEARCH_CATALOG.every((e) => e.affiliateUrl.startsWith("https://link.amazon/")));
+  check("todas com busca amazon.com.br + tag fusionbuybr-20", AMAZON_SEARCH_CATALOG.every((e) => e.affiliateUrl.startsWith("https://www.amazon.com.br/s?k=") && e.affiliateUrl.endsWith("&tag=fusionbuybr-20")));
+  check("nenhuma usa a conta atsautomacoes-20", AMAZON_SEARCH_CATALOG.every((e) => !e.affiliateUrl.includes("atsautomacoes")));
   check("todas enabled", AMAZON_SEARCH_CATALOG.every((e) => e.enabled));
 
   console.log("\n[2] Casamento exato — cada uma das 20 keywords casa consigo mesma");
@@ -51,3 +52,18 @@ function run() {
 }
 
 run();
+
+// Conta correta (01/12/2026): fusionbuybr-20, nunca atsautomacoes-20.
+import("../src/engines/connectors/amazon-search/link").then(({ buildAmazonSearchUrl, amazonAssociateTag }) => {
+  let ok = 0, bad = 0;
+  const c = (n: string, v: boolean) => { if (v) ok++; else { bad++; console.log("  FAIL · " + n); } };
+  c("tag padrão é fusionbuybr-20", amazonAssociateTag() === "fusionbuybr-20");
+  process.env.AMAZON_ASSOCIATE_TAG = "atsautomacoes-20";
+  c("env com atsautomacoes-20 é recusada", amazonAssociateTag() === "fusionbuybr-20");
+  process.env.AMAZON_ASSOCIATE_TAG = "lixo";
+  c("env inválida é recusada", amazonAssociateTag() === "fusionbuybr-20");
+  delete process.env.AMAZON_ASSOCIATE_TAG;
+  c("URL codifica acento/espaço", buildAmazonSearchUrl("óculos de sol") === "https://www.amazon.com.br/s?k=%C3%B3culos%20de%20sol&tag=fusionbuybr-20");
+  console.log(`[link] ${ok} ok, ${bad} falhas`);
+  if (bad) process.exit(1);
+});

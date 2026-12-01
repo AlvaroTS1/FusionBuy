@@ -17,7 +17,7 @@ export function AmazonSearchBanner({ match }: { match: AmazonSearchMatch }) {
       <a
         href={match.affiliateUrl}
         target="_blank"
-        rel="noreferrer"
+        rel="sponsored noopener noreferrer"
         className="btn-primary min-h-[44px] rounded-xl px-4 py-2 text-sm font-semibold"
       >
         Ver ofertas na Amazon
