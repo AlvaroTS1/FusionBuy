@@ -38,6 +38,7 @@ Branch `feat/multi-source`. Nada desta branch foi publicado em produção.
 
 ## AliExpress BR & LATAM (Awin)
 - **Situação (log de produção, 01/12 23h):** o anunciante "Aliexpress BR & LATAM" (id 18879) está **active** na Awin, com 20 feeds, mas com região "BU" em vez de "BR". Por isso o filtro de região deixou ele de fora. Antes de importar, é preciso ver o idioma e a moeda de cada um dos 20 feeds e trazer só os do Brasil.
+- **Verificado no mesmo dia:** os 20 feeds são por categoria (Mobile Phones, Consumer Electronics, Home Appliances...), **todos em inglês**, cerca de 13,5 mil produtos ao todo. Nenhum é do Brasil. **Não importados:** buscas em português ("fone", "celular") não encontrariam títulos em inglês, e a moeda não está na lista de feeds. Alternativa sem importar: atalho de busca no AliExpress com deeplink da Awin, como o da Amazon.
 - **Método permitido:** feed de produtos da Awin (o mesmo pipeline das outras lojas) e deeplinks da Awin. Quando o anunciante ficar "Joined", ele entra sozinho na sincronização, sem código novo.
 - **Rastreamento:** link `aw_deep_link` com o ID de publisher. O perfil da Awin informa cookie de 100 dias.
 - **Diagnóstico pronto na branch:** a sincronização passa a registrar no log o status de AliExpress, KaBuM!, Magalu, Carrefour, Casas Bahia e outras (aprovado, pendente ou não inscrito; região; nº de feeds). É só leitura. Precisa ser publicado para rodar, porque a chave do feed existe só em produção.
