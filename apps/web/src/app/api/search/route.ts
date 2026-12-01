@@ -9,6 +9,7 @@ import { amazonSearchProvider } from "@/engines/connectors/amazon-search";
 import { translateToCanonicalQuery } from "@/i18n/search/translate";
 import { ruleAdvisor } from "@/engines/advisor";
 import { rateLimit, tooManyRequests } from "@/lib/rate-limit";
+import { isImportOnly } from "@/lib/import-demotion";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 30;
@@ -84,7 +85,7 @@ export async function POST(req: Request) {
       summary: result.summary,
       usedLlm: result.usedLlm,
       connectors: connectors.status(),
-      results: shownResults.map((r, i) => ({ ...r.product, _score: r.score, _reason: r.reason, resolvedPurchaseUrl: resolvedUrls[i] })),
+      results: shownResults.map((r, i) => ({ ...r.product, _score: r.score, _reason: r.reason, resolvedPurchaseUrl: resolvedUrls[i], isImport: isImportOnly(r.product) })),
       timings: { discoverMs, totalMs: Date.now() - totalStart },
       // Sprint Vision — explicabilidade (Objetivo 17) e visão (Objetivos 3/13).
       vision: result.visionAnalysis,

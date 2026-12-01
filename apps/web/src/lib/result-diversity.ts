@@ -18,14 +18,20 @@ import { deaccentLower } from "@/engines/query/normalize";
 
 const MAX_PER_MERCHANT_HEAD = 6;
 
+/**
+ * Chave de duplicata: loja + título normalizado (sem acento, pontuação nem
+ * espaços extras). O PREÇO saiu da chave (diagnóstico 01/12/2026): em "air
+ * fryer", 63 de 145 resultados repetiam título — o mesmo anúncio vindo de
+ * vendedores/paginações com centavos diferentes. Mesma loja + mesmo título é
+ * o mesmo produto para o usuário; fica a 1ª ocorrência (a mais bem ranqueada).
+ */
 function normalizedTitleKey(r: RankedProduct): string {
-  const store = r.product.offers[0]?.store ?? "";
-  const price = r.product.offers[0]?.priceBRL ?? 0;
-  const title = deaccentLower(r.product.title).replace(/\s+/g, " ").trim();
-  return `${store}::${title}::${price}`;
+  const store = deaccentLower(r.product.offers[0]?.store ?? "").trim();
+  const title = deaccentLower(r.product.title).replace(/[^a-z0-9]+/g, " ").trim();
+  return `${store}::${title}`;
 }
 
-/** Remove duplicata exata (mesma loja + título normalizado + preço) — mantém a 1ª ocorrência (score mais alto). */
+/** Remove duplicata (mesma loja + título normalizado) — mantém a 1ª ocorrência (score mais alto). */
 export function dedupeByStoreTitlePrice(results: RankedProduct[]): RankedProduct[] {
   const seen = new Set<string>();
   const out: RankedProduct[] = [];

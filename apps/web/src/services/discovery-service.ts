@@ -24,6 +24,7 @@ import { resolveShoppingKnowledge, categoryTerms, getDiscoveryPanel, type Discov
 import { applySemanticRelevance } from "@/lib/semantic-relevance";
 import { dedupeAndDiversify } from "@/lib/result-diversity";
 import { applySemanticTier } from "@/lib/semantic-tier";
+import { demoteImports } from "@/lib/import-demotion";
 
 /**
  * Termos EXIGIDOS pela intenção (Fase 17): as próprias keywords da consulta,
@@ -268,9 +269,11 @@ export class DiscoveryService {
     // preço/rating/popularidade só desempatam DENTRO do mesmo nível de
     // intenção, nunca atravessam um nível melhor (ver semantic-tier.ts).
     const requiredTerms = requiredIntentTerms(searchKeywords, intent.brand ?? fske.brand);
-    const results = dedupeAndDiversify(
+    // Importados (eBay EUA) por último: não geram comissão e o preço exibido
+    // ignora frete/importação — ver lib/import-demotion.ts.
+    const results = demoteImports(dedupeAndDiversify(
       applySemanticRelevance(fske, applyCommercialPreference(applySemanticTier(rank(finalProducts, input.sort ?? "relevance"), requiredTerms))),
-    );
+    ));
 
     // 6) Resumo opcional (GPT nunca decide, só resume). Nunca conversa.
     let summary: string | null = null;

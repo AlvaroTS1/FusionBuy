@@ -112,10 +112,21 @@ export const MEDIA_TERMS = [
   "wall art", "poster", "canvas print", "framed print", "art print", "quadro decorativo",
   "miniature", "miniatura", "mini brands", "toy", "brinquedo", "collectible", "colecionavel",
   "demo cd", "demo disc", "demo disk", "cd-rom",
+  // Discos de música/filme (diagnóstico 01/12/2026: "liquidificador" trazia
+  // um CD no topo). Uma busca que PEDE "cd"/"dvd" continua aceitando — o
+  // Role Gate só rejeita quando a consulta pediu o produto principal.
+  "cd", "audio cd", "music cd", "dvd", "blu-ray disc", "vinyl", "vinil", "disco de vinil", "lp record",
 ];
 
 /** Serviço/garantia — nunca o produto físico (Fase 18, mantido). */
-export const SERVICE_TERMS = ["garantia estendida", "garantia", "extended warranty", "warranty", "seguro", "protection plan", "plano de protecao"];
+// Montagem/instalação (diagnóstico 01/12/2026): "cadeira gamer" trazia
+// "Serviço de montagem" no topo. Só frases compostas — "fácil montagem" num
+// título de cadeira real NÃO pode virar serviço.
+export const SERVICE_TERMS = [
+  "garantia estendida", "garantia", "extended warranty", "warranty", "seguro", "protection plan", "plano de protecao",
+  "servico de montagem", "servico de instalacao", "servicos de montagem", "servicos de instalacao",
+  "montagem de moveis", "assembly service", "installation service",
+];
 
 const ROLE_TERMS: Record<SecondaryRole, string[]> = {
   accessory: ACCESSORY_TERMS,
@@ -342,7 +353,12 @@ export const QUERY_RULES: IntentRule[] = [
     category: "calcados",
     trigger: ["tenis", "sneaker", "air max", "ultraboost", "stan smith", "running shoe"],
     positive: ["tenis", "shoe", "shoes", "sneaker", "running shoe", "air max", "ultraboost", "stan smith"],
-    negative: ["cadarco", "cadarcos", "cleaner", "insole", "lace", "laces", "meia", "palmilha", "shoe cleaner", "sock", "socks"],
+    negative: [
+      "cadarco", "cadarcos", "cleaner", "insole", "lace", "laces", "meia", "palmilha", "shoe cleaner", "sock", "socks",
+      // Outro TIPO de calçado (diagnóstico 01/12/2026: "tênis de corrida" trazia sandália feminina no topo).
+      "sandalia", "sandalias", "sandal", "sandals", "chinelo", "chinelos", "rasteira", "rasteirinha", "tamanco",
+      "flip flop", "flip flops", "slide", "papete", "bota", "botas", "coturno", "scarpin", "sapatilha",
+    ],
   },
   {
     id: "shorts",
