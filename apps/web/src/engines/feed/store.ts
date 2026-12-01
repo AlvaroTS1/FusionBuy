@@ -156,19 +156,24 @@ export class PrismaFeedStore implements FeedProductStore {
    * `createMany` por lote (single round-trip, `skipDuplicates` usa o
    * @@unique([merchantKey, externalId])) — é o caminho comum na primeira
    * sincronização de um merchant (tudo "added", nada "updated" ainda).
-   * `updated` continua individual (conjunto tipicamente pequeno num refresh
-   * real — só o que de fato mudou desde a sincronização anterior).
+   * `updated` TAMBÉM em lote (01/12/2026): um upsert por linha parecia ok
+   * "porque o refresh muda pouco", mas depois de 4 meses sem sincronizar
+   * quase tudo mudou — Posthaus (56k) e Nike estouraram os 300s, Consul
+   * levou 44s para 333 linhas. Agora: deleteMany + createMany do lote numa
+   * única transação (2 round-trips por lote de 500, atômico). O `id` interno
+   * (cuid) não é referenciado por nada — a identidade pública é
+   * merchantKey + externalId, preservada.
    */
   async applyDiff(merchantKey: string, diff: FeedDiff): Promise<void> {
     if (diff.added.length > 0) {
       await this.prisma.feedProduct.createMany({ data: diff.added, skipDuplicates: true });
     }
-    for (const r of diff.updated) {
-      await this.prisma.feedProduct.upsert({
-        where: { merchantKey_externalId: { merchantKey, externalId: r.externalId } },
-        create: { ...r },
-        update: { ...r },
-      });
+    if (diff.updated.length > 0) {
+      const ids = diff.updated.map((r) => r.externalId);
+      await this.prisma.$transaction([
+        this.prisma.feedProduct.deleteMany({ where: { merchantKey, externalId: { in: ids } } }),
+        this.prisma.feedProduct.createMany({ data: diff.updated, skipDuplicates: true }),
+      ]);
     }
     if (diff.removedIds.length > 0) {
       await this.prisma.feedProduct.deleteMany({ where: { merchantKey, externalId: { in: diff.removedIds } } });
