@@ -22,6 +22,7 @@ import { EbayConnector } from "./ebay-connector";
 import { AppleConnector } from "./apple-connector";
 import { AwinConnector } from "./awin";
 import { OfficialFeedConnector } from "./official-feed-connector";
+import { sourceInfo } from "./source-info";
 import type { AdapterHealth, PlatformSpec, UniversalConnector } from "./universal-connector";
 
 // Adapters bespoke que sobrescrevem o CatalogAdapter genérico (integração real).
@@ -79,7 +80,7 @@ export class ConnectorRegistry {
   }
 
   status(): ConnectorStatus[] {
-    return this.connectors.map((c) => ({ id: c.id, label: c.label, configured: c.isConfigured() }));
+    return [...this.connectors, ...this.official].map((c) => ({ id: c.id, label: c.label, configured: c.isConfigured(), source: sourceInfo(c.id) }));
   }
 
   /**

@@ -20,4 +20,6 @@ export interface ConnectorStatus {
   id: string;
   label: string;
   configured: boolean;
+  /** Origem/monetização declaradas (source-info.ts) — auditoria, nunca ranking. */
+  source?: import("./source-info").SourceInfo;
 }
