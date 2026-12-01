@@ -38,6 +38,21 @@ export const dynamic = "force-dynamic";
 // cabiam em 60s e eram interrompidos no meio — catálogo ficava parcial.
 export const maxDuration = 300;
 
+/**
+ * Origem PÚBLICA para invocar os workers. Causa real (01/12/2026): o cron
+ * chega pela URL do deployment (*.vercel.app), protegida por Vercel
+ * Authentication — o worker recebia 302 -> página de login (HTTP 200 sem
+ * JSON) e TODOS os 57 merchants falhavam com "resposta inesperada do worker".
+ * Prioridade: FEED_WORKER_ORIGIN -> domínio de produção da Vercel -> origem da requisição.
+ */
+function workerOrigin(req: Request): string {
+  const explicit = process.env.FEED_WORKER_ORIGIN?.trim();
+  if (explicit) return explicit.replace(/\/$/, "");
+  const prod = process.env.VERCEL_PROJECT_PRODUCTION_URL;
+  if (prod) return `https://${prod.replace(/^https?:\/\//, "").replace(/\/$/, "")}`;
+  return new URL(req.url).origin;
+}
+
 /** Vercel Cron — autenticação padrão da própria plataforma (CRON_SECRET). */
 export async function GET(req: Request) {
   const cronSecret = process.env.CRON_SECRET;
@@ -51,7 +66,7 @@ export async function GET(req: Request) {
     return NextResponse.json({ error: "FEED_ADMIN_SECRET não configurado — necessário para o orquestrador disparar cada merchant isoladamente" }, { status: 500 });
   }
 
-  const origin = new URL(req.url).origin;
+  const origin = workerOrigin(req);
   const orchestrator = new FeedOrchestrator();
   const report = await orchestrator.dispatch({ origin, adminSecret, mode: "due" });
   return NextResponse.json({ trigger: "cron", report });
@@ -79,7 +94,7 @@ export async function POST(req: Request) {
     return NextResponse.json({ results: [result] });
   }
 
-  const origin = url.origin;
+  const origin = workerOrigin(req);
   const orchestrator = new FeedOrchestrator(registry);
   const report = await orchestrator.dispatch({ origin, adminSecret: secret, mode: mode === "due" ? "due" : "all" });
   return NextResponse.json({ report });

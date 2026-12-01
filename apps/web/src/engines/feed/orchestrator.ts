@@ -156,12 +156,17 @@ export class FeedOrchestrator {
   private async dispatchOne(merchant: FeedMerchantConfig, origin: string, adminSecret: string): Promise<FeedSyncResult> {
     log.info("merchant started", { merchant: merchant.merchantKey });
     const url = `${origin}/api/feed/sync?merchant=${encodeURIComponent(merchant.merchantKey)}`;
-    const res = await fetch(url, { method: "POST", headers: { "x-feed-admin-secret": adminSecret } });
+    // redirect "manual": um 30x aqui é quase sempre a tela de login da Vercel
+    // (URL de deployment protegida) — melhor falhar dizendo isso do que seguir
+    // o redirect e receber um HTML 200 sem resultado.
+    const res = await fetch(url, { method: "POST", headers: { "x-feed-admin-secret": adminSecret }, redirect: "manual" });
     const body = await res.json().catch(() => null);
     const result: FeedSyncResult | undefined = body?.results?.[0];
 
     if (!result) {
-      const error = `resposta inesperada do worker (HTTP ${res.status})`;
+      const error = res.status >= 300 && res.status < 400
+        ? `worker redirecionado (HTTP ${res.status}) — origem protegida; defina FEED_WORKER_ORIGIN com o domínio público`
+        : `resposta inesperada do worker (HTTP ${res.status})`;
       log.warn("merchant failed", { merchant: merchant.merchantKey, error });
       return { merchantKey: merchant.merchantKey, ok: false, added: 0, updated: 0, removed: 0, total: 0, durationMs: 0, error };
     }
