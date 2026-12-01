@@ -5,6 +5,11 @@ const de: Dictionary = {
     title: "Fusion Buy AI",
     description: "Beschreibe, was du willst — oder lade ein Foto hoch — und erhalte die besten Vorschläge, verglichen und kaufbereit.",
   },
+  legal: {
+    affiliateNotice: "Fusion Buy erhält möglicherweise eine Provision, wenn du über Links von Partnershops kaufst – ohne Mehrkosten für dich. Preise und Verfügbarkeit legt jeder Shop selbst fest.",
+    terms: "Nutzungsbedingungen",
+    privacy: "Datenschutz",
+  },
   common: {
     buy: "Kaufen",
     compare: "Vergleichen",

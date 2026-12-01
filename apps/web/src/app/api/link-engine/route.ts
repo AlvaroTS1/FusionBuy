@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { isAdminRequest } from "@/lib/admin-auth";
 import { serverLinkResolver } from "@/lib/server-link-engine";
 import { buildHealthReport } from "@/engines/link-engine/health";
 import { toHttp } from "@/kernel/errors";
@@ -12,7 +13,8 @@ export const dynamic = "force-dynamic";
  * estatísticas agregadas de resolução. Rota nova, aditiva — não altera
  * nenhuma API existente.
  */
-export async function GET() {
+export async function GET(req: Request) {
+  if (!isAdminRequest(req)) return NextResponse.json({ error: "não autorizado" }, { status: 401 });
   try {
     const registry = serverLinkResolver.registryRef();
     const cache = serverLinkResolver.cacheRef();

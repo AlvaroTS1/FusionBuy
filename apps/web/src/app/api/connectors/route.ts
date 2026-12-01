@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { isAdminRequest } from "@/lib/admin-auth";
 import { getContainer } from "@/kernel/container";
 import { toHttp } from "@/kernel/errors";
 
@@ -9,7 +10,8 @@ export const dynamic = "force-dynamic";
  * Mostra, por adapter: estado, flag, autenticado, latência, última sync, quota,
  * capacidades e como integrar — tudo derivado do catálogo + estado real.
  */
-export async function GET() {
+export async function GET(req: Request) {
+  if (!isAdminRequest(req)) return NextResponse.json({ error: "não autorizado" }, { status: 401 });
   try {
     const { connectors } = getContainer();
     const health = await connectors.healthReport();

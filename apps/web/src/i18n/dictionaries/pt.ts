@@ -5,6 +5,11 @@ const pt: Dictionary = {
     title: "Fusion Buy AI",
     description: "Descreva o que você quer — ou envie uma foto — e receba as melhores escolhas, comparadas e prontas para comprar.",
   },
+  legal: {
+    affiliateNotice: "O Fusion Buy pode receber comissão quando você compra por links de lojas parceiras, sem custo extra para você. Preços e estoque são definidos por cada loja.",
+    terms: "Termos de Uso",
+    privacy: "Privacidade",
+  },
   common: {
     buy: "Comprar",
     compare: "Comparar",

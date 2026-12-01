@@ -139,6 +139,37 @@ export class PrismaFeedStore implements FeedProductStore {
     this.prisma = prisma;
   }
 
+  private activeKeysCache: { at: number; keys: string[] | null } | null = null;
+
+  /**
+   * Lojas "vivas" (01/12/2026): só entra na busca produto de merchant que
+   * sincronizou com sucesso nos últimos ACTIVE_WINDOW_DAYS. Loja que saiu da
+   * Awin (ou cujo feed parou) deixava no banco produtos com preço velho e link
+   * que talvez nem pague mais comissão — ex.: Casas Bahia, fora da lista de
+   * feeds desde a última sincronização de agosto.
+   * Fail-open: se NENHUM merchant estiver fresco (cron parado), não filtra —
+   * catálogo velho é melhor que busca vazia. Cache de 10 min.
+   */
+  private async activeMerchantKeys(): Promise<string[] | null> {
+    const TTL_MS = 10 * 60 * 1000;
+    if (this.activeKeysCache && Date.now() - this.activeKeysCache.at < TTL_MS) return this.activeKeysCache.keys;
+    const ACTIVE_WINDOW_DAYS = 10;
+    let keys: string[] | null = null;
+    try {
+      const since = new Date(Date.now() - ACTIVE_WINDOW_DAYS * 24 * 60 * 60 * 1000);
+      const all = await this.prisma.feedMerchant.findMany({ select: { merchantKey: true, lastSyncAt: true, status: true } });
+      const fresh = all.filter((r: { lastSyncAt: Date | null }) => r.lastSyncAt != null && r.lastSyncAt >= since);
+      // Só filtra quando o pipeline está saudável (>= 80% dos merchants
+      // frescos): durante uma ressincronização em massa, ou com o cron
+      // quebrado, esconder os "velhos" esvaziaria a busca.
+      keys = all.length > 0 && fresh.length / all.length >= 0.8 ? fresh.map((r: { merchantKey: string }) => r.merchantKey) : null;
+    } catch {
+      keys = null;
+    }
+    this.activeKeysCache = { at: Date.now(), keys };
+    return keys;
+  }
+
   async getByMerchant(merchantKey: string): Promise<FeedProductRecord[]> {
     const rows = await this.prisma.feedProduct.findMany({ where: { merchantKey } });
     return rows.map((r: any) => ({
@@ -270,6 +301,8 @@ export class PrismaFeedStore implements FeedProductStore {
     const fieldOrStrict = (k: string) => [{ title: { contains: k, mode: "insensitive" } }];
 
     const baseWhere: any = {};
+    const activeKeys = await this.activeMerchantKeys();
+    if (activeKeys) baseWhere.merchantKey = { in: activeKeys };
     if (query.priceMax != null || query.priceMin != null) {
       baseWhere.priceBRL = {};
       if (query.priceMax != null) baseWhere.priceBRL.lte = query.priceMax;

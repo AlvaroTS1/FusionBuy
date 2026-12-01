@@ -25,6 +25,7 @@ import { SearchBarMorph, type MorphPair, type MorphRect } from "./SearchBarMorph
 import { AiAdvisorPanel } from "./AiAdvisorPanel";
 import { LanguageSelector } from "./LanguageSelector";
 import { useT } from "@/i18n/context";
+import { SiteFooter } from "@/components/SiteFooter";
 import { useDeviceTier } from "@/lib/use-device-tier";
 import { EMPTY_DISCOVERY_STATE, currentDiscoveryQuery, type DiscoveryState, type PriceBucket } from "@/lib/discovery-state";
 import type { RefinementOption } from "@/engines/fske";
@@ -1034,6 +1035,7 @@ export function SearchApp() {
       {showPassport && <PassportModal onClose={() => setShowPassport(false)} />}
       {showCamera && <LiveCamera onClose={() => setShowCamera(false)} onCapture={onCameraCapture} />}
 
+      <SiteFooter />
       <Onboarding />
       <PwaInstallPrompt />
     </div>

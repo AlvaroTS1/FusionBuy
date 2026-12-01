@@ -10,6 +10,11 @@ export interface Dictionary {
     title: string;
     description: string;
   };
+  legal: {
+    affiliateNotice: string;
+    terms: string;
+    privacy: string;
+  };
   common: {
     buy: string;
     compare: string;

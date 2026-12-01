@@ -36,8 +36,8 @@ import type { FeedMerchantConfig, FeedSyncResult } from "./types";
 
 const log = logger.child("feed-orchestrator");
 
-const DEFAULT_CONCURRENCY = 6; // respeita conexões simultâneas razoáveis contra a Awin/Vercel
-const DEFAULT_BUDGET_MS = 200_000; // margem sob o maxDuration=300s: um lote em curso pode levar até ~90s além disso
+const DEFAULT_CONCURRENCY = 12; // fila contínua: 12 merchants em paralelo (cada um é uma função isolada na Vercel)
+const DEFAULT_BUDGET_MS = 160_000; // para de PEGAR novos aos 160s: o último pego ainda cabe sob o maxDuration=300s
 
 export type DispatchMode = "due" | "all";
 export type MerchantOutcome = "ok" | "failed" | "deferred";
@@ -94,31 +94,30 @@ export class FeedOrchestrator {
     const results: MerchantDispatchOutcome[] = [];
     let cursor = 0;
 
-    while (cursor < candidates.length) {
-      if (Date.now() - started >= budgetMs) {
-        for (const m of candidates.slice(cursor)) {
-          results.push({ merchantKey: m.merchantKey, outcome: "deferred" });
-          log.info("merchant skipped", { merchant: m.merchantKey, reason: "orchestrator budget exhausted — pego na proxima invocacao" });
-        }
-        break;
-      }
-
-      const batch = candidates.slice(cursor, cursor + concurrency);
-      cursor += concurrency;
-
-      const settled = await Promise.allSettled(batch.map((m) => this.dispatchOne(m, opts.origin, opts.adminSecret)));
-
-      settled.forEach((settledResult, i) => {
-        const merchant = batch[i];
-        if (settledResult.status === "fulfilled") {
-          const result = settledResult.value;
+    // FILA CONTÍNUA (01/12/2026), não mais lotes fechados: no modelo antigo cada
+    // lote esperava o merchant mais lento (Posthaus ~130s) antes de começar o
+    // próximo, e o cron diário só avançava 1–2 lotes. Agora `concurrency`
+    // "trabalhadores" puxam o próximo merchant assim que terminam o atual; só
+    // param de PEGAR novos quando o orçamento acaba (os em curso terminam).
+    const worker = async () => {
+      while (cursor < candidates.length) {
+        if (Date.now() - started >= budgetMs) return;
+        const merchant = candidates[cursor++];
+        try {
+          const result = await this.dispatchOne(merchant, opts.origin, opts.adminSecret);
           results.push({ merchantKey: merchant.merchantKey, outcome: result.ok ? "ok" : "failed", result, error: result.error ?? undefined });
-        } else {
-          const error = settledResult.reason instanceof Error ? settledResult.reason.message : String(settledResult.reason);
+        } catch (err) {
+          const error = err instanceof Error ? err.message : String(err);
           results.push({ merchantKey: merchant.merchantKey, outcome: "failed", error });
           log.warn("merchant failed", { merchant: merchant.merchantKey, error });
         }
-      });
+      }
+    };
+    await Promise.all(Array.from({ length: Math.min(concurrency, candidates.length) }, () => worker()));
+
+    for (const m of candidates.slice(cursor)) {
+      results.push({ merchantKey: m.merchantKey, outcome: "deferred" });
+      log.info("merchant skipped", { merchant: m.merchantKey, reason: "orchestrator budget exhausted — pego na proxima invocacao" });
     }
 
     const report: DispatchReport = {
