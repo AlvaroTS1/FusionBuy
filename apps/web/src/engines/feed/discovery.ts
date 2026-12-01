@@ -121,6 +121,11 @@ export async function discoverFeedMerchants(): Promise<FeedMerchantConfig[]> {
     const text = await res.text();
     const entries = parseFeedListCsv(text);
     const joined = await joinedAdvertiserIds().catch(() => new Set<number>());
+    if (joined.size === 0) {
+      // Publisher API sem resposta: registra a causa comprovada (nunca o segredo).
+      const { diagnoseAwinAuth } = await import("@/engines/connectors/awin/auth-diagnostic");
+      await diagnoseAwinAuth().then((d) => log.warn("awin auth diagnosis", { ...d })).catch(() => {});
+    }
     const merchants = selectFeedMerchants(entries, joined);
     const watch = watchlistReport(entries);
     if (watch.length > 0) log.info("feed watchlist", { advertisers: watch });
