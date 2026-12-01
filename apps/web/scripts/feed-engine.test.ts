@@ -9,7 +9,7 @@ import { normalizeFeedRow, normalizeFeedRows } from "../src/engines/feed/normali
 import { computeFeedDiff } from "../src/engines/feed/importer";
 import { isStale, selectDueMerchants, computeBackoffMs } from "../src/engines/feed/scheduler";
 import { feedRecordToProduct, InMemoryFeedStore } from "../src/engines/feed/store";
-import { parseFeedListCsv, selectFeedMerchants, isJoinedStatus } from "../src/engines/feed/discovery";
+import { parseFeedListCsv, selectFeedMerchants, isJoinedStatus, watchlistReport } from "../src/engines/feed/discovery";
 import { FeedRegistry } from "../src/engines/feed/registry";
 import { FeedOrchestrator } from "../src/engines/feed/orchestrator";
 import type { FeedMerchantConfig, FeedProductRecord, FeedMerchantState } from "../src/engines/feed/types";
@@ -168,6 +168,8 @@ function run() {
       "token expirado: cai no Membership Status, só BR aprovado",
       fallback.map((m) => m.merchantKey).join(",") === "nike-br,nike-br-5009,adidas-br",
     );
+    const wl = watchlistReport(parseFeedListCsv(["Advertiser ID,Advertiser Name,Primary Region,Membership Status,Feed ID","1,AliExpress BR & LATAM,BR,Not Joined,10","1,AliExpress BR & LATAM,BR,Not Joined,11","2,Nike BR,BR,Joined,20"].join("\n")));
+    check("watchlist: AliExpress com 2 feeds e status, Nike fora", wl.length === 1 && wl[0].feeds === 2 && wl[0].status === "Not Joined");
     check("isJoinedStatus recusa Not Joined/Pending", !isJoinedStatus("Not Joined") && !isJoinedStatus("pending") && isJoinedStatus("Joined"));
   }
 

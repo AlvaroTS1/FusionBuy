@@ -112,6 +112,8 @@ export async function discoverFeedMerchants(): Promise<FeedMerchantConfig[]> {
     const entries = parseFeedListCsv(text);
     const joined = await joinedAdvertiserIds().catch(() => new Set<number>());
     const merchants = selectFeedMerchants(entries, joined);
+    const watch = watchlistReport(entries);
+    if (watch.length > 0) log.info("feed watchlist", { advertisers: watch });
     log.info("feed discovery", {
       feedListEntries: entries.length,
       joinedViaPublisherApi: joined.size,
@@ -124,6 +126,24 @@ export async function discoverFeedMerchants(): Promise<FeedMerchantConfig[]> {
     log.warn("feed discovery failed", { error: err instanceof Error ? err.message : String(err) });
     return cache?.merchants ?? []; // nunca lança — busca do usuário nunca pode travar por isso
   }
+}
+
+/**
+ * Lojas que o dono quer acompanhar (Expansão Multi-fonte): status de cada uma
+ * na lista de feeds da Awin (aprovada/pendente/não inscrita, região, feeds).
+ * Só leitura — vai para o log da sincronização; nada é solicitado/aceito.
+ */
+export const WATCHLIST = /aliexpress|kabum|magalu|magazine luiza|carrefour|casas bahia|ponto frio|extra\.com|americanas|submarino|samsung|dell|lenovo|acer|positivo|multilaser|centauro|netshoes|shopee/i;
+
+export function watchlistReport(entries: FeedListEntry[]): Array<{ name: string; id: number; status: string; region: string; feeds: number }> {
+  const byId = new Map<number, { name: string; id: number; status: string; region: string; feeds: number }>();
+  for (const e of entries) {
+    if (!WATCHLIST.test(e.advertiserName)) continue;
+    const cur = byId.get(e.advertiserId);
+    if (cur) cur.feeds++;
+    else byId.set(e.advertiserId, { name: e.advertiserName, id: e.advertiserId, status: e.membershipStatus || "?", region: e.primaryRegion || "?", feeds: 1 });
+  }
+  return Array.from(byId.values());
 }
 
 /**
