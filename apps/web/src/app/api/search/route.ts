@@ -6,6 +6,7 @@ import { logger } from "@/kernel/logger";
 import { resolvePurchaseUrls } from "@/services/purchase-link-service";
 import { excludeInconsistent } from "@/engines/shopping-intelligence/consistency-detector";
 import { amazonSearchProvider } from "@/engines/connectors/amazon-search";
+import { matchAliExpressSearch } from "@/engines/connectors/aliexpress-search";
 import { translateToCanonicalQuery } from "@/i18n/search/translate";
 import { ruleAdvisor } from "@/engines/advisor";
 import { rateLimit, tooManyRequests } from "@/lib/rate-limit";
@@ -74,6 +75,9 @@ export async function POST(req: Request) {
     // roda sobre a MESMA query já resolvida (foto/voz/texto), sem tocar
     // Query/Search/Ranking/Decision Engine.
     const amazonSearch = amazonSearchProvider.match(result.effectiveQuery || body.text.trim());
+    // AliExpress (Awin 18879): atalho de busca com deeplink rastreado — feeds
+    // em inglês não são importados (ver aliexpress-search/index.ts).
+    const aliexpressSearch = matchAliExpressSearch(result.effectiveQuery || body.text.trim());
 
     // Fusion Buy Advisor (plano gratuito): 100% determinístico, síncrono,
     // zero IA, zero chamada extra — só lê intent+resultados já prontos.
@@ -98,6 +102,8 @@ export async function POST(req: Request) {
       sources: result.sources,
       // Amazon Search Provider — ação comercial, nunca um produto (aditivo).
       amazonSearch,
+      // AliExpress — atalho de busca (importado), nunca um produto (aditivo).
+      aliexpressSearch,
       // Fusion Buy Advisor — recomendações/checklist determinísticos (aditivo).
       advisor,
       // Fusion Discovery Experience (FSKE) — painel de refinamento guiado.

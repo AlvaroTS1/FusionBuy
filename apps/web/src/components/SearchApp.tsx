@@ -17,6 +17,7 @@ import { Onboarding } from "./Onboarding";
 import { ContinueWhereYouLeftOff } from "./ContinueWhereYouLeftOff";
 import { SaveHistoryPrompt } from "./SaveHistoryPrompt";
 import { AmazonSearchBanner } from "./AmazonSearchBanner";
+import { AliExpressSearchBanner } from "./AliExpressSearchBanner";
 import { AdvisorCards } from "./AdvisorCards";
 import { DiscoveryPanel } from "./DiscoveryPanel";
 import { CommandDeck } from "./CommandDeck";
@@ -962,6 +963,11 @@ export function SearchApp() {
                       onToggleCompare={toggleCompare}
                     />
                   ))}
+                </div>
+              )}
+              {data.aliexpressSearch && (
+                <div className="mt-6">
+                  <AliExpressSearchBanner match={data.aliexpressSearch} />
                 </div>
               )}
               </section>
