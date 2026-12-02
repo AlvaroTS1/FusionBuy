@@ -24,7 +24,7 @@ import { extractIdentity, normalizeGtin, type ProductIdentity } from "@/engines/
 import { canonicalTokens } from "@/engines/query/tokenizer";
 import { modelCodeIn } from "@/engines/query/text-match";
 import { deaccentLower } from "@/engines/query/normalize";
-import { USE_ONLY_TERMS } from "@/engines/query/lexicon";
+import { USE_ONLY_TERMS, retrievalEquivalents } from "@/engines/query/lexicon";
 import { sourceInfo } from "@/engines/connectors/source-info";
 
 /** 4 exato · 3 forte · 2 parcial · 1 fraco · 0 produto errado (conflito). */
@@ -195,7 +195,11 @@ export function assessRelevance(p: Product, q: QueryProfile): RelevanceAssessmen
   // Termo colado à geração no título conta como presente: "watch" × "Watch8"
   // (etapa 3, 02/12/2026 — sem isso os combos "Galaxy A57 + Watch8" passavam os relógios).
   const glued = (t: string) => t.length >= 4 && /^[a-z]+$/.test(t) && [...titleTokens].some((w) => w.startsWith(t) && /^\d{1,3}$/.test(w.slice(t.length)));
-  const matched = q.tokens.filter((t) => titleTokens.has(t) || (measureConfirmed && UNIT_TOKENS.has(t)) || modelCodeIn(p.title, t) || glued(t));
+  // A consulta chega reescrita ("Galaxy Watch" → "galaxy relógio"): a grafia
+  // equivalente que a recuperação já usa ("relógio" → "watch") vale aqui também.
+  const inTitle = (t: string) => titleTokens.has(t) || glued(t);
+  const viaEquivalent = (t: string) => retrievalEquivalents(t).some((e) => !e.includes(" ") && inTitle(deaccentLower(e)));
+  const matched = q.tokens.filter((t) => inTitle(t) || (measureConfirmed && UNIT_TOKENS.has(t)) || modelCodeIn(p.title, t) || viaEquivalent(t));
   const coverage = q.tokens.length ? matched.length / q.tokens.length : 0;
   const conflicts: string[] = [];
 
