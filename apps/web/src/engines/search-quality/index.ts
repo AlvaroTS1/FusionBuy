@@ -11,7 +11,7 @@
  * e-commerce e é sempre descartado quando o pedido é um produto físico.
  */
 import { deaccentLower } from "@/engines/query/normalize";
-import { hasWord } from "@/engines/query/text-match";
+import { hasWord, titleLeadsWithQueryProduct } from "@/engines/query/text-match";
 import { detectCategoryStrict, type BroadCategory } from "@/engines/product-knowledge";
 import type { Product } from "@/engines/product-index/types";
 import { evaluateProductIntent, QUERY_RULES } from "./product-intent-filter";
@@ -156,7 +156,7 @@ export function validateResults(query: QualityQuery, products: Product[]): Quali
         continue;
       }
     }
-    if (!wantsAccessory && isAccessory(product.title)) {
+    if (!wantsAccessory && isAccessory(product.title) && !titleLeadsWithQueryProduct(query.text ?? "", product.title, [product.brand.name, query.brand ?? ""])) {
       discarded.push({ product, reason: "accessory_not_main", detail: `"${product.title}" é acessório/peça, não o produto principal` });
       continue;
     }

@@ -26,6 +26,7 @@
  * API) — ali substring pode ser desejado de propósito; isso continua sendo
  * decisão explícita de quem chama (ver INTENTIONAL SUBSTRING no relatório).
  */
+import { BRANDS } from "./lexicon";
 
 function escapeRegExp(value: string): string {
   return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -115,4 +116,31 @@ export function modelCodeIn(text: string, token: string): boolean {
     const suf = w.slice(i + t.length);
     return pre.length <= 1 && suf.length <= 1 && /^[a-z]*$/.test(pre) && /^[a-z]*$/.test(suf);
   });
+}
+
+const LEAD_SKIP = new Set([
+  "a", "o", "um", "uma", "de", "do", "da", "para", "pra", "com", "quero", "comprar", "procuro", "melhor",
+  "novo", "nova", "original", "oficial", "lancamento", "promocao", "oferta", "infantil", "masculino",
+  "masculina", "feminino", "feminina", "unissex", "kit",
+]);
+function leadWord(text: string): string | null {
+  const words = text.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").split(/[^a-z0-9]+/);
+  return words.find((w) => w.length > 0 && !LEAD_SKIP.has(w)) ?? null;
+}
+const singular = (w: string) => (w.length > 4 && w.endsWith("s") ? w.slice(0, -1) : w);
+
+/**
+ * O título COMEÇA pelo produto pedido? (Cobertura de Busca, 03/12/2026)
+ * Então palavras de acessório mais adiante descrevem o próprio produto:
+ * "Relógio … Pulseira Silicone", "Relógio … Caixa Aço", "Tênis … Cadarço",
+ * "Console Playstation 5 … Controle". Não vale quando a consulta começa pela
+ * marca ("Nike tênis" × "Nike Cadarço") — a marca não diz o que é o produto.
+ */
+export function titleLeadsWithQueryProduct(queryText: string, title: string, brandNames: string[] = []): boolean {
+  const q = leadWord(queryText);
+  const t = leadWord(title);
+  if (!q || !t || q.length < 3 || /\d/.test(q)) return false;
+  const brands = brandNames.map((b) => leadWord(b)).filter(Boolean);
+  if (brands.includes(q) || BRANDS.has(q)) return false;
+  return singular(q) === singular(t);
 }

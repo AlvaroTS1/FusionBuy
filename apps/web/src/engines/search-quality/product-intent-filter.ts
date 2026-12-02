@@ -1,5 +1,5 @@
 import { deaccentLower } from "@/engines/query/normalize";
-import { hasWord, findWord, matchingWords, unorderedPhraseMatch, matchingPhrases, modelCodeIn } from "@/engines/query/text-match";
+import { hasWord, findWord, matchingWords, unorderedPhraseMatch, matchingPhrases, modelCodeIn, titleLeadsWithQueryProduct } from "@/engines/query/text-match";
 import { detectCategoryStrict, extractKnowledge, type BroadCategory } from "@/engines/product-knowledge";
 import type { Product } from "@/engines/product-index/types";
 
@@ -178,6 +178,11 @@ export interface RoleDecision {
   reason: string;
 }
 
+// Papéis que podem ser só DESCRIÇÃO do produto pedido quando o título começa
+// por ele ("Relógio … Pulseira", "Relógio … Caixa Aço"). Mídia e serviço nunca:
+// "Liquidificador - Audio CD" continua sendo um CD.
+const DESCRIPTIVE_ROLES = new Set<SecondaryRole>(["accessory", "packaging"]);
+
 export function roleCompatibility(queryText: string, product: Product, hasPrimaryTypeEvidence: boolean): RoleDecision {
   const requested = detectRole(normalizeText(queryText));
   const candidate = detectRole(normalizeText(product.title));
@@ -185,7 +190,7 @@ export function roleCompatibility(queryText: string, product: Product, hasPrimar
   const candidateRole = candidate?.role ?? "unknown";
 
   if (requestedRole === "primary_product") {
-    if (candidateRole !== "unknown") {
+    if (candidateRole !== "unknown" && !(DESCRIPTIVE_ROLES.has(candidateRole) && titleLeadsWithQueryProduct(queryText, product.title, [product.brand.name]))) {
       return { accept: false, requestedRole, candidateRole, reason: `candidato tem papel "${candidateRole}" (${candidate!.term}), busca pediu o produto principal` };
     }
     return { accept: true, requestedRole, candidateRole, reason: "sem evidência de papel secundário" };
@@ -814,7 +819,8 @@ export function evaluateProductIntent(query: { text?: string; category: BroadCat
     // Marcador negativo SÓ das regras pedidas (não de toda regra da categoria).
     for (const rule of requested) {
       const negativeHit = matchingPhrases(identityText(product), rule.negative)[0] ?? null;
-      if (negativeHit && !wantsAccessory) {
+      // Título que começa pelo produto pedido: o marcador só o descreve ("Tênis … Cadarço").
+      if (negativeHit && !wantsAccessory && !titleLeadsWithQueryProduct(normalizedQuery, product.title, [product.brand.name])) {
         return {
           keep: false, score: Math.max(0, score - 70), reason: "intent_mismatch",
           detail: `"${product.title}" bate em marcador secundário (${negativeHit}) para a intenção ${rule.id}`,

@@ -162,6 +162,15 @@ async function run() {
   check("memória ram × 'Memória Notebook DDR4' → aceito", bandOf("memória notebook ddr4", "Memória Notebook DDR4 - 8GB / 3.200MHz - A-DATA") >= 3);
   check("pasta executiva × pasta → aceito", bandOf("pasta executiva", "Pasta Executiva Sestini 2 Compartimentos Notebook 15") >= 3);
 
+  console.log("\n[9] Palavra de acessório que só descreve o produto pedido");
+  const keepsQ = (q: string, t: string) => validateResults({ category: null, brand: null, text: q }, [prodOf(t)]).kept.length === 1;
+  check("relógio × 'Relogio … Pulseira Silicone' fica", keepsQ("relogio prova d'agua", "Relogio Masculino Mondaine Pulseira Silicone Calendário Mondaine"));
+  check("relógio × 'Relógio … Caixa Aço' fica", keepsQ("relogio prova d'agua", "Relógio Redondo Analógico Aço - Relogio Guess Masc Caixa Aço Dourado"));
+  check("relógio × 'Pulseira para Relógio' sai", !keepsQ("relógio masculino", "Pulseira de Silicone para Relógio Mondaine"));
+  check("tênis × 'Tênis … Cadarço Calce Fácil' fica", keepsQ("tênis corrida masculino", "Tênis Esportivo Masculino Para Corrida SapatoFran Branco Running Confortável Cadarço Calce Fácil"));
+  check("marca na frente não isenta ('Nike tênis' × 'Nike Cadarço')", !keepsQ("nike tênis", "Nike Cadarço Reposição Branco"));
+  check("mídia nunca é isenta ('Liquidificador - Audio CD')", !keepsQ("liquidificador", "Liquidificador - Audio CD"));
+
   console.log(`\nRESULTADO: ${passed} passaram, ${failed} falharam\n`);
   if (failed > 0) process.exit(1);
 }
