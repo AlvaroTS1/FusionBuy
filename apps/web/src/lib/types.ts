@@ -40,6 +40,8 @@ export interface SearchResponse {
   amazonSearch?: AmazonSearchMatch | null;
   aliexpressSearch?: AliExpressSearchMatch | null;
   mercadolivreSearch?: MercadoLivreSearchMatch | null;
+  /** Sem produto certo confirmado no topo → atalhos (ML, Amazon, AliExpress) antes da lista. */
+  shortcutsFirst?: boolean;
   // Fusion Buy Advisor (plano gratuito) — cartões/checklist determinísticos.
   advisor?: RuleAdvisorResult | null;
   // Fusion Discovery Experience (FSKE) — painel de refinamento guiado (marca
