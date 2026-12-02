@@ -24,6 +24,7 @@ import { extractIdentity, normalizeGtin, type ProductIdentity } from "@/engines/
 import { canonicalTokens } from "@/engines/query/tokenizer";
 import { modelCodeIn } from "@/engines/query/text-match";
 import { deaccentLower } from "@/engines/query/normalize";
+import { USE_ONLY_TERMS } from "@/engines/query/lexicon";
 import { sourceInfo } from "@/engines/connectors/source-info";
 
 /** 4 exato · 3 forte · 2 parcial · 1 fraco · 0 produto errado (conflito). */
@@ -34,6 +35,14 @@ export interface RelevanceAssessment {
   coverage: number; // fração dos termos do pedido presentes no título
   conflicts: string[];
   matched: string[];
+  /**
+   * Desempates DENTRO da faixa (etapa 3, 02/12/2026), nunca atravessam faixa:
+   * `fit` = faixa antes do teto de usado (iPhone 15 usado à frente de iPhone 15
+   * Pro usado); `leads` = o título começa pelo produto pedido ("Notebook …" à
+   * frente de "Mala … Notebook" / "HD Notebook").
+   */
+  fit?: number;
+  leads?: boolean;
 }
 
 export interface QueryProfile {
@@ -91,6 +100,8 @@ export function dropBudgetKeywords(keywords: string[], text: string): string[] {
   });
 }
 
+const singularWord = (w: string) => (w.length > 4 && w.endsWith("s") ? w.slice(0, -1) : w);
+
 function firstWords(title: string, n = 3): string[] {
   return deaccentLower(title).replace(/[^a-z0-9 ]+/g, " ").split(/\s+/).filter((w) => w && !LEADING_NOISE.has(w)).slice(0, n);
 }
@@ -129,7 +140,9 @@ function isGiftOfOtherProduct(title: string, q: QueryProfile): boolean {
 
 export function buildQueryProfile(text: string, brand?: string | null): QueryProfile {
   const clean = stripBudget(text);
-  const tokens = canonicalTokens(clean);
+  // Palavras de uso ("trabalho", "estudo") não identificam o produto: não
+  // contam como termo que o título precisa ter (mesma regra do SQL, store.ts).
+  const tokens = canonicalTokens(clean).filter((t) => !USE_ONLY_TERMS.has(t));
   const fake: Product = {
     id: "q", title: clean, description: "", brand: { id: "", name: brand ?? "", slug: "" },
     category: { id: "", name: "", slug: "" }, imageUrl: "", attributes: {}, rating: 0, ratingCount: 0, popularity: 0, offers: [],
@@ -252,8 +265,11 @@ export function assessRelevance(p: Product, q: QueryProfile): RelevanceAssessmen
   else if (coverage >= 0.5) band = 2;
   else band = 1;
   if (band > 1 && missingModelLine) band = 1;
+  const fit = band;
   if (band > 2 && notNew && q.identity.condition === "unknown") band = 2;
-  return { band, coverage, conflicts, matched };
+  const lead = firstWords(p.title, 1)[0];
+  const leads = Boolean(q.head && lead && singularWord(lead) === singularWord(q.head));
+  return { band, coverage, conflicts, matched, fit, leads };
 }
 
 // ---------------------------------------------------------------- comercial
@@ -297,7 +313,8 @@ export function applyRelevanceRanking(
   const cmp =
     mode === "full"
       ? (a: (typeof scored)[number], b: (typeof scored)[number]) =>
-          (b.rel.band - a.rel.band) || (b.rel.coverage - a.rel.coverage) || (b.com - a.com) || (a.index - b.index)
+          (b.rel.band - a.rel.band) || ((b.rel.fit ?? 0) - (a.rel.fit ?? 0)) || (Number(b.rel.leads) - Number(a.rel.leads)) ||
+          (b.rel.coverage - a.rel.coverage) || (b.com - a.com) || (a.index - b.index)
       : (a: (typeof scored)[number], b: (typeof scored)[number]) =>
           (Number(b.rel.band > 0) - Number(a.rel.band > 0)) || (a.index - b.index);
   return scored.sort(cmp).map(({ r, rel }) => ({ ...r, relevance: rel }));

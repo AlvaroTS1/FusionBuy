@@ -32,6 +32,9 @@ export function applySemanticRelevance(fske: FskeResult, ranked: RankedProduct[]
         categoryName: r.product.category.name,
       }),
     }))
-    .sort((a, b) => b.semantic.score - a.semantic.score || a.index - b.index)
+    // Faixa de relevância (relevance-ranking.ts) é soberana: o score semântico só
+    // reordena DENTRO da faixa. Sem isso, "Apple iPhone 15 Pro" (faixa 3) passava
+    // o "iPhone 15" exato (faixa 4) — etapa 3, 02/12/2026.
+    .sort((a, b) => (b.r.relevance?.band ?? -1) - (a.r.relevance?.band ?? -1) || b.semantic.score - a.semantic.score || a.index - b.index)
     .map((w) => w.r);
 }
