@@ -7,7 +7,7 @@
  */
 import { normalize } from "./normalize";
 import { canonicalTokens, categoryFromTokens } from "./tokenizer";
-import { extractBudget } from "./numbers";
+import { extractBudget, stripBudgetText } from "./numbers";
 import { extractEntities } from "./entities";
 import { CATEGORY_OF } from "./lexicon";
 
@@ -31,7 +31,8 @@ export interface CanonicalQuery {
 
 export function parseQuery(rawText: string): CanonicalQuery {
   const normalized = normalize(rawText);
-  const tokens = canonicalTokens(rawText);
+  // Orçamento é filtro de preço, não palavra do produto (ver stripBudgetText).
+  const tokens = canonicalTokens(stripBudgetText(rawText));
   const budget = extractBudget(rawText);
   const entities = extractEntities(rawText);
 

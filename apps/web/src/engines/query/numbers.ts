@@ -62,6 +62,24 @@ export interface Budget {
 }
 
 /** Extrai orçamento de um texto (recebe o texto CRU; normaliza internamente). */
+/**
+ * Remove do texto as expressões de orçamento que `extractBudget` reconhece
+ * ("até 500", "R$ 3.000", "500 reais", "acima de 200", "de 200 a 500 reais").
+ * O orçamento é FILTRO DE PREÇO, não palavra do produto: sem isto os tokens
+ * levavam "500"/"000" para as palavras-chave (teste antigo "reais/ate/500",
+ * que falhava desde o commit inicial). Medidas ("50 polegadas", "4 litros")
+ * não são tocadas.
+ */
+export function stripBudgetText(text: string): string {
+  return deaccentLower(text)
+    .replace(/\bde\s+r?\$?\s*[\d.,]+\s+a\s+r?\$?\s*[\d.,]+\s*(reais|mil)?\b/g, " ")
+    .replace(/(?:\bate\b|\bno maximo\b|\bmaximo de\b|\bno max\b|\babaixo de\b|\bmenos de\b|\bacima de\b|\ba partir de\b|\bno minimo\b|\bmais de\b)\s*r?\$?\s*[\d.,]+\s*(reais|mil)?/g, " ")
+    .replace(/r\$\s*[\d.,]+\s*(reais|mil)?/g, " ")
+    .replace(/\b[\d.,]+\s*reais\b/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
 export function extractBudget(text: string): Budget {
   const t = deaccentLower(text);
   let max: number | null = null;
