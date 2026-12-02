@@ -54,6 +54,9 @@ const ACCESSORY_HEADS = new Set([
   "base", "mochila", "bolsa", "almofada", "rodizio", "pistao", "capa", "estojo", "case", "bateria", "broca",
   "jarra", "copo", "lamina", "faca", "tampa", "peca", "kit", "jogo", "cooler", "mouse", "teclado", "headset",
   "meia", "palmilha", "cadarco", "chaveiro", "carcaca", "tela", "display", "dock", "hub", "cover",
+  // Cobertura de Busca (03/12/2026): "notebook" trazia "Memória Notebook DDR4" e
+  // "Pasta Executiva … Notebook" como notebook exato (faixa 4).
+  "memoria", "pasta", "maleta",
 ]);
 /** Tokens de unidade que o anúncio costuma abreviar ('50"', "4L", "128GB"). */
 const UNIT_TOKENS = new Set(["polegada", "polegadas", "pol", "litro", "litros", "l", "gb", "tb", "ml", "kg", "w", "v"]);
@@ -62,7 +65,7 @@ const UNIT_TOKENS = new Set(["polegada", "polegadas", "pol", "litro", "litros", 
 const MODEL_QUALIFIERS = ["pro", "max", "plus", "ultra", "mini", "lite", "fe", "ti", "super", "xt", "slim"];
 
 /** Palavras que nunca são o "produto" (abrem o título antes do substantivo). */
-const LEADING_NOISE = new Set(["novo", "nova", "original", "oficial", "lancamento", "promocao", "oferta", "super", "mega", "premium", "1", "2", "3"]);
+const LEADING_NOISE = new Set(["novo", "nova", "original", "oficial", "lancamento", "promocao", "oferta", "super", "mega", "premium", "1", "2", "3", "infantil", "masculino", "feminino", "unissex"]);
 
 /** Tira orçamento ("até R$ 500", "R$ 3.000", "300 reais") — não é termo de produto. */
 export function stripBudget(text: string): string {

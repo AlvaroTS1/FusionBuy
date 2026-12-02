@@ -10,6 +10,7 @@ import { PrismaFeedStore } from "../src/engines/feed/store";
 import { accentVariants, phraseWords } from "../src/engines/query/lexicon";
 import { validateResults } from "../src/engines/search-quality";
 import { modelCodeIn } from "../src/engines/query/text-match";
+import { assessRelevance, buildQueryProfile } from "../src/lib/relevance-ranking";
 
 const prodOf = (title: string) => ({ id: title, title, description: "", brand: { id: "", name: "", slug: "" }, category: { id: "", name: "", slug: "" }, imageUrl: "", attributes: {}, rating: 4, ratingCount: 1, popularity: 1, offers: [{ id: "o", store: "x", connector: "awin-feed", priceBRL: 100, url: "", inStock: true, freeShipping: false, installments: null }] } as any);
 
@@ -152,6 +153,14 @@ async function run() {
   const keepsJbl = (t: string) => validateResults({ category: null, brand: null, text: "fone JBL Tune 520BT preto" }, [prodOf(t)]).kept.length === 1;
   check("JBL Tune 520BT preto mantém o T520BTB", keepsJbl("Fone de Ouvido / Headphones JBL Tune T520BTB Bluetooth Pure Bass com Microfone"));
   check("JBL Tune 520BT continua recusando Tune 720BT", !keepsJbl("Fone JBL Tune 720BT Preto"));
+
+  console.log("\n[8] Acessório de notebook não é notebook");
+  const bandOf = (q: string, t: string) => assessRelevance(prodOf(t), buildQueryProfile(q)).band;
+  check("notebook × 'Memória Notebook DDR4' → errado", bandOf("notebook", "Memória Notebook DDR4 - 8GB / 3.200MHz - A-DATA") === 0);
+  check("notebook × 'Infantil - Pasta Executiva … Notebook' → errado", bandOf("notebook", "Infantil - Pasta Executiva Sestini 2 Compartimentos Notebook 15 Active") === 0);
+  check("notebook × Notebook Asus VivoBook → exato", bandOf("notebook", "Notebook Asus VivoBook 15, Intel Core i5, 8GB, 512GB SSD") === 4);
+  check("memória ram × 'Memória Notebook DDR4' → aceito", bandOf("memória notebook ddr4", "Memória Notebook DDR4 - 8GB / 3.200MHz - A-DATA") >= 3);
+  check("pasta executiva × pasta → aceito", bandOf("pasta executiva", "Pasta Executiva Sestini 2 Compartimentos Notebook 15") >= 3);
 
   console.log(`\nRESULTADO: ${passed} passaram, ${failed} falharam\n`);
   if (failed > 0) process.exit(1);
