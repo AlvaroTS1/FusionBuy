@@ -171,6 +171,11 @@ async function run() {
   check("marca na frente não isenta ('Nike tênis' × 'Nike Cadarço')", !keepsQ("nike tênis", "Nike Cadarço Reposição Branco"));
   check("mídia nunca é isenta ('Liquidificador - Audio CD')", !keepsQ("liquidificador", "Liquidificador - Audio CD"));
 
+  console.log("\n[10] Produto pedido só como brinde de outro");
+  check("relógio × 'Tênis … + Relógio Digital + Meia' → no máximo parcial", bandOf("relógio esportivo", "Tênis Esportivo Leve Respirável + Relógio Digital + Meia") <= 2);
+  check("relógio × 'Relógio Mondaine … Esportivo' → exato", bandOf("relógio esportivo", "Relógio Mondaine Masculino Preto Esportivo com Calendário Mondaine") === 4);
+  check("marca na frente não é brinde ('Mondaine Relógio Esportivo')", bandOf("relógio esportivo", "Mondaine Relógio Esportivo Masculino Preto") >= 3);
+
   console.log(`\nRESULTADO: ${passed} passaram, ${failed} falharam\n`);
   if (failed > 0) process.exit(1);
 }

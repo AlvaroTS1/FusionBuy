@@ -111,6 +111,22 @@ export function isAccessoryTitle(title: string, profile?: QueryProfile): boolean
   return false;
 }
 
+/**
+ * O produto pedido só aparece como BRINDE de outro (Cobertura de Busca,
+ * 03/12/2026): "relógio esportivo" trazia "Tênis Esportivo … + Relógio
+ * Digital + Meia" em faixa 4. O título não começa pelo pedido e o pedido só
+ * vem depois de "+", "com", "e" ou "brinde" → tratado como kit (faixa ≤ 2).
+ */
+function isGiftOfOtherProduct(title: string, q: QueryProfile): boolean {
+  if (!q.head || q.head.length < 3) return false;
+  const lead = firstWords(title, 1)[0];
+  if (!lead || lead === q.head) return false;
+  const t = ` ${deaccentLower(title).replace(/[^a-z0-9+ ]+/g, " ")} `;
+  const first = t.search(new RegExp(`\\b${q.head}\\b`));
+  if (first < 0) return false;
+  return /(\+|\bcom\b|\be\b|\bbrinde\b)\s*(\S+\s+){0,2}$/.test(t.slice(0, first));
+}
+
 export function buildQueryProfile(text: string, brand?: string | null): QueryProfile {
   const clean = stripBudget(text);
   const tokens = canonicalTokens(clean);
@@ -221,7 +237,7 @@ export function assessRelevance(p: Product, q: QueryProfile): RelevanceAssessmen
   const askedText = ` ${deaccentLower(q.text)} `;
   const extraQualifier = MODEL_QUALIFIERS.some((w) => new RegExp(`\\b${w}\\b`).test(deaccentLower(p.title)) && !askedText.includes(` ${w} `));
   // Kit/várias unidades quando o pedido é uma unidade.
-  const softKit = !q.identity.isKit && (id.isKit || (id.unitCount ?? 1) > 1) && !accessory;
+  const softKit = (!q.identity.isKit && (id.isKit || (id.unitCount ?? 1) > 1) && !accessory) || isGiftOfOtherProduct(p.title, q);
 
   let band: RelevanceBand;
   if (conflicts.length) band = 0;
