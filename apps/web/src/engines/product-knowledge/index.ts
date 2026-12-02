@@ -42,9 +42,12 @@ export interface ProductKnowledge {
   impossible: { reason: string; funny: string } | null;
 }
 
+/** Linha mais longa primeiro: "galaxy watch" vence "galaxy". */
+const MODEL_LINES_LONGEST_FIRST = Object.entries(MODEL_LINES).sort((a, b) => b[0].length - a[0].length);
+
 /** Objetivo 7 — categoria ampla. Modelo tem prioridade sobre token solto. */
 export function detectCategory(normalized: string): { category: BroadCategory; source: "token" | "model" } | null {
-  for (const [line, info] of Object.entries(MODEL_LINES)) {
+  for (const [line, info] of MODEL_LINES_LONGEST_FIRST) {
     if (phrasePresent(normalized, line)) return { category: info.category, source: "model" };
   }
   // Ordena chaves da mais longa para a mais curta (multi-palavra ganha).
@@ -92,7 +95,7 @@ export function detectBrand(normalized: string): string | null {
 
 /** Objetivo 9 — linha de modelo + sufixo alfanumérico (RTX 5070 Ti, Ryzen 9800X3D, 990 Pro). */
 export function detectModel(normalized: string): DetectedModel | null {
-  for (const [line, info] of Object.entries(MODEL_LINES)) {
+  for (const [line, info] of MODEL_LINES_LONGEST_FIRST) {
     // Captura a linha + até 3 tokens seguintes que contenham dígitos ou sufixos comuns (ti, pro, ultra, max, x3d, gb, tb).
     const re = new RegExp(`(^|\\s)(${line}((?:\\s+[a-z0-9]*\\d[a-z0-9]*|\\s+(?:ti|pro|ultra|max|plus|air|mini|super)){0,3}))`, "i");
     const m = normalized.match(re);

@@ -116,6 +116,13 @@ export const MODEL_LINES: Record<string, ModelLine> = {
   ipad: { maker: "apple", category: "notebook" },
   macbook: { maker: "apple", category: "notebook" },
   galaxy: { maker: "samsung", category: "celular" },
+  // Etapa 3 (02/12/2026): "Galaxy Watch" virava categoria celular e os relógios
+  // Galaxy Watch6/Watch8 do catálogo eram descartados (category_mismatch).
+  // Linhas mais longas são testadas antes (detectCategory/detectModel).
+  "galaxy watch": { maker: "samsung", category: "relogio" },
+  "galaxy tab": { maker: "samsung", category: "notebook" },
+  "galaxy buds": { maker: "samsung", category: "audio" },
+  "apple watch": { maker: "apple", category: "relogio" },
   redmi: { maker: "xiaomi", category: "celular" },
   playstation: { maker: "sony", category: "games" },
   ps5: { maker: "sony", category: "games" },

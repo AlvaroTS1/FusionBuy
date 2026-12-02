@@ -34,6 +34,17 @@ function run() {
   check("'perfume dior' -> perfume", detectCategory("perfume dior")?.category === "perfume");
   check("'placa de video' (multi-palavra) -> hardware", detectCategory("placa de video rtx")?.category === "hardware");
   check("'xyzland' (desconhecido) -> null", detectCategory("xyzland") === null);
+  // Etapa 3 (02/12/2026): linha mais longa vence — relógios Galaxy Watch eram descartados como "não é celular".
+  check("'galaxy watch' -> relogio (não celular)", detectCategory("galaxy watch")?.category === "relogio");
+  check("'apple watch' -> relogio", detectCategory("apple watch")?.category === "relogio");
+  check("'galaxy s24' continua celular", detectCategory("galaxy s24")?.category === "celular");
+  {
+    const watch = prod("gw", "Smartwatch Samsung Galaxy Watch6 Classic LTE 43mm", "Relógios");
+    const combo = prod("gc", "Capa para Galaxy Watch 44mm", "Acessórios");
+    const { kept } = validateResults({ category: extractKnowledge("Galaxy Watch").category, brand: null, text: "Galaxy Watch" }, [watch, combo]);
+    check("'Galaxy Watch' mantém o relógio Galaxy Watch6", kept.some((p) => p.id === "gw"));
+    check("'Galaxy Watch' não mantém a capa", !kept.some((p) => p.id === "gc"));
+  }
 
   console.log("\n[2] Detector de Marca (Objetivo 8)");
   check("'ssd samsung 990' -> samsung", detectBrand("ssd samsung 990") === "samsung");
