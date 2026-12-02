@@ -18,12 +18,37 @@ import type { Product } from "../../src/engines/product-index/types";
 import { sourceInfo } from "../../src/engines/connectors/source-info";
 import { isSearchableInMarket } from "../../src/engines/connectors/registry";
 import { orderAndFilterSearchResults } from "../../src/lib/search-ordering";
-import { dropBudgetKeywords } from "../../src/lib/relevance-ranking";
+import { dropBudgetKeywords, stripBudget } from "../../src/lib/relevance-ranking";
 import { normalizeGtin } from "../../src/engines/price-integrity/identity";
 import { deaccentLower } from "../../src/engines/query/normalize";
+import { validateResults } from "../../src/engines/search-quality";
+import { extractKnowledge } from "../../src/engines/product-knowledge";
 
 export interface Case { q: string; group: string; must: string; mustAlso?: string; mustNot?: string }
-interface FixtureCase { ms: number; error: string | null; keywords: string[] | null; brand: string | null; results: Product[] }
+interface Discarded { id: string; title: string; reason: string }
+interface FixtureCase { ms: number; error: string | null; keywords: string[] | null; brand: string | null; results: Product[]; discarded?: Discarded[] }
+
+/**
+ * --refilter (Cobertura de Busca, 02/12/2026): candidatos = resultados +
+ * DESCARTADOS da produção (a API devolve `qualityDiscarded` com id e título),
+ * passados de novo pelo filtro de qualidade e pela ordenação do código atual,
+ * como o discovery faz. Mede o efeito dos FILTROS; não mede a recuperação
+ * (SQL), que só aparece com o catálogo real. Descartado vem sem preço:
+ * recebe a mediana da busca (neutro), para não subir só por parecer barato.
+ */
+function fromDiscarded(d: Discarded, medianPrice: number): Product {
+  const [connector, merchant] = d.id.split(":");
+  return {
+    id: d.id, title: d.title, description: "", brand: { id: "", name: "", slug: "" }, category: { id: "", name: "", slug: "" },
+    imageUrl: "", attributes: {}, rating: 0, ratingCount: 0, popularity: 0,
+    offers: [{ id: d.id, store: merchant ?? "", connector: connector || "awin-feed", priceBRL: medianPrice, url: "", inStock: true, freeShipping: false, installments: null } as any],
+  };
+}
+function median(xs: number[]): number {
+  if (!xs.length) return 1;
+  const s = [...xs].sort((a, b) => a - b);
+  return s[Math.floor(s.length / 2)];
+}
 
 const HERE = __dirname;
 export const cases: Case[] = JSON.parse(readFileSync(join(HERE, "cases.json"), "utf8"));
@@ -54,12 +79,23 @@ function dupCount(top: Product[]): number {
 
 export interface CaseResult { q: string; group: string; n: number; top1: string | null; correct: boolean; correctBR: boolean; brTop10: number; monTop10: number; dupTop10: number; ms: number; rerankMs: number }
 
-export function evaluate(fixture: { cases: Record<string, FixtureCase> }, rerank: boolean): CaseResult[] {
+export function evaluate(fixture: { cases: Record<string, FixtureCase> }, rerank: boolean, refilter = false): CaseResult[] {
   return cases.map((c) => {
     const f = fixture.cases[c.q];
     let list: Product[] = f?.results ?? [];
     let rerankMs = 0;
-    if (rerank) {
+    if (refilter) {
+      const t0 = performance.now();
+      const med = median(list.map((p) => p.offers[0]?.priceBRL ?? 0).filter((x) => x > 0));
+      const pool = [...list, ...(f?.discarded ?? []).map((d) => fromDiscarded(d, med))]
+        .map((p) => ({ ...p, offers: p.offers.filter((o) => isSearchableInMarket(o.connector)) }))
+        .filter((p) => p.offers.length > 0);
+      const know = extractKnowledge(c.q);
+      const { kept } = validateResults({ category: know.category, brand: know.brand, text: stripBudget(c.q) }, pool);
+      const kw = dropBudgetKeywords(f?.keywords ?? [], c.q);
+      list = orderAndFilterSearchResults(kept, { text: c.q, brand: f?.brand ?? null, requiredTerms: kw }).results.map((r) => r.product);
+      rerankMs = performance.now() - t0;
+    } else if (rerank) {
       const t0 = performance.now();
       const candidates = list
         .map((p) => ({ ...p, offers: p.offers.filter((o) => isSearchableInMarket(o.connector)) }))
@@ -102,9 +138,10 @@ export function summarize(rs: CaseResult[]) {
 if (require.main === module) {
   const file = process.argv[2];
   const rerank = process.argv.includes("--rerank");
+  const refilter = process.argv.includes("--refilter");
   const out = process.argv.includes("--json") ? process.argv[process.argv.indexOf("--json") + 1] : null;
   const fixture = JSON.parse(readFileSync(file, "utf8"));
-  const rs = evaluate(fixture, rerank);
+  const rs = evaluate(fixture, rerank, refilter);
   for (const r of rs) {
     console.log(`${r.correct ? (r.correctBR ? "OK  " : "OK* ") : "ERRO"} ${String(r.n).padStart(4)}  BR ${(r.brTop10 * 100).toFixed(0).padStart(3)}%  com ${(r.monTop10 * 100).toFixed(0).padStart(3)}%  dup ${r.dupTop10}  ${r.q}  →  ${(r.top1 ?? "(vazio)").slice(0, 70)}`);
   }
