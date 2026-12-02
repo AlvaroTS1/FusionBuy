@@ -3,11 +3,15 @@ Captura as respostas REAIS de /api/search (produção ou local) para a bateria
 de qualidade de busca e grava como fixture. Só lê o JSON — nunca abre link
 de compra, então não gera clique de afiliado.
 
-Uso: python scripts/search-quality/capture-fixtures.py https://fusionbuy.atssistemas.ia.br
+Uso: python scripts/search-quality/capture-fixtures.py https://fusionbuy.atssistemas.ia.br [nome]
+Grava fixtures/<nome>-AAAAMMDD.json (padrão: baseline). Nunca sobrescreve um
+arquivo existente — acrescenta -2, -3… (em 02/12 a baseline foi sobrescrita).
+Guarda também os descartes (qualityDiscarded) e os achados brutos por fonte.
 """
 import json, sys, time, urllib.request, pathlib
 
 BASE = (sys.argv[1] if len(sys.argv) > 1 else "http://localhost:3000").rstrip("/")
+NAME = sys.argv[2] if len(sys.argv) > 2 else "baseline"
 HERE = pathlib.Path(__file__).parent
 cases = json.loads((HERE / "cases.json").read_text(encoding="utf-8"))
 out = {"base": BASE, "capturedAt": time.strftime("%Y-%m-%dT%H:%M:%S%z"), "cases": {}}
@@ -39,11 +43,19 @@ for c in cases:
         "keywords": (j.get("intent") or {}).get("keywords"), "brand": (j.get("intent") or {}).get("brand"),
         "priceMax": (j.get("intent") or {}).get("priceMax"),
         "shortcuts": {k: bool(j.get(k)) for k in ("amazonSearch", "aliexpressSearch", "mercadolivreSearch")},
+        "found": (j.get("sources") or {}).get("found"),
+        "discoverMs": (j.get("timings") or {}).get("discoverMs"),
+        "shortcutsFirst": j.get("shortcutsFirst"),
+        "discarded": j.get("qualityDiscarded") or [],
         "results": results,
     }
     print(f"{len(results):4d}  {ms:6d} ms  {q}", flush=True)
 
-dest = HERE / "fixtures" / f"baseline-{time.strftime('%Y%m%d')}.json"
+dest = HERE / "fixtures" / f"{NAME}-{time.strftime('%Y%m%d')}.json"
+n = 2
+while dest.exists():
+    dest = HERE / "fixtures" / f"{NAME}-{time.strftime('%Y%m%d')}-{n}.json"
+    n += 1
 dest.parent.mkdir(exist_ok=True)
 dest.write_text(json.dumps(out, ensure_ascii=False), encoding="utf-8")
 print("salvo:", dest)
