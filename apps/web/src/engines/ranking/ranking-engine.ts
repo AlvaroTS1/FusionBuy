@@ -11,6 +11,8 @@ export interface RankedProduct {
   product: Product;
   score: number;
   reason: string;
+  /** Faixa de relevância (lib/relevance-ranking) — preenchida depois do rank(). */
+  relevance?: { band: number; coverage: number; conflicts: string[]; matched: string[] };
 }
 
 const WEIGHTS = { price: 0.45, rating: 0.35, popularity: 0.2 };

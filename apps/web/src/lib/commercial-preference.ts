@@ -41,6 +41,8 @@ export function isOfficialStore(product: Product): boolean {
 
 /** true quando a troca é justificada: preço equivalente (ou melhor) E score próximo. */
 function officialBeatsNeighbor(official: RankedProduct, neighbor: RankedProduct): boolean {
+  // Comissão nunca atravessa relevância (Qualidade de Busca 02/12/2026).
+  if (official.relevance && neighbor.relevance && official.relevance.band !== neighbor.relevance.band) return false;
   const officialPrice = bestPrice(official.product);
   const neighborPrice = bestPrice(neighbor.product);
   const priceOk = !Number.isFinite(officialPrice) ? false : officialPrice <= neighborPrice * PRICE_TOLERANCE;
