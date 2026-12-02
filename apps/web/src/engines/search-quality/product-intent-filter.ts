@@ -43,7 +43,7 @@ const STOPWORDS = new Set([
  */
 export type SecondaryRole = "accessory" | "replacement_part" | "packaging" | "media" | "toy" | "service";
 
-// "bundle" saiu (Cobertura de Busca, 03/12/2026): no varejo é o PRODUTO com
+// "bundle" saiu (Cobertura de Busca, 02/12/2026): no varejo é o PRODUTO com
 // brinde ("Console Playstation 5 Slim Bundle") — o PS5 real era descartado
 // como acessório. Bundle de acessórios continua pego por capa/skin/cover.
 export const ACCESSORY_TERMS = [

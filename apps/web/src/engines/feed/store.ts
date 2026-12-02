@@ -295,7 +295,7 @@ export class PrismaFeedStore implements FeedProductStore {
    * curto/comum não afoga mais o SEARCH_LIMIT com linhas de outras marcas.
    */
   /**
-   * MARCA INFERIDA NÃO ANCORA (Cobertura de Busca, 03/12/2026). A marca que
+   * MARCA INFERIDA NÃO ANCORA (Cobertura de Busca, 02/12/2026). A marca que
    * o Intent Engine INFERE do modelo ("RTX 4060" → NVIDIA, "PlayStation 5" →
    * Sony) ancorava a busca e zerava o pool: as lojas cadastram a marca como
    * "Inno3D"/"PNY"/"PlayStation". Evidência em produção: "rtx" sem marca
@@ -367,7 +367,7 @@ export class PrismaFeedStore implements FeedProductStore {
     // não perde recall, só deixa de deixar um rótulo de departamento
     // satisfazer sozinho uma combinação AND de alta precisão.
     // Equivalentes de varejo ("fritadeira sem óleo" ↔ "air fryer") — Qualidade de Busca 02/12/2026.
-    // Cobertura de Busca (03/12/2026): frase sem equivalente vira AND de
+    // Cobertura de Busca (02/12/2026): frase sem equivalente vira AND de
     // palavras (cada uma com variantes de acento) — "intel core i5" casa com
     // "Intel® Core™ i5", "placa de video" com "Placa de Vídeo".
     const titleHas = (w: string) => ({ OR: accentVariants(w).map((e) => ({ title: { contains: e, mode: "insensitive" } })) });

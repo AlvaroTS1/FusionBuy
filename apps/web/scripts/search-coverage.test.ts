@@ -1,7 +1,7 @@
 /*
- * Cobertura de Busca (03/12/2026) — recuperação em cascata sem perder precisão.
+ * Cobertura de Busca (02/12/2026) — recuperação em cascata sem perder precisão.
  *
- * Mini-catálogo com títulos REAIS vistos na produção em 03/12 (sondagem da
+ * Mini-catálogo com títulos REAIS vistos na produção em 02/12 (sondagem da
  * API) e um Prisma falso que avalia o `where` (AND/OR/contains insensitive/
  * faixa de preço) — prova a consulta SQL sem banco.
  */

@@ -74,7 +74,7 @@ export function retrievalEquivalents(term: string): string[] {
 }
 
 /**
- * Cobertura de Busca (03/12/2026). O `contains` do Postgres diferencia
+ * Cobertura de Busca (02/12/2026). O `contains` do Postgres diferencia
  * acento: "placa de video" voltava 0 linhas e "placa de vídeo" 30. Grafias
  * do varejo para as palavras mais comuns; só amplia a recuperação.
  */

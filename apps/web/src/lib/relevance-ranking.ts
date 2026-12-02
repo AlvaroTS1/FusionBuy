@@ -54,7 +54,7 @@ const ACCESSORY_HEADS = new Set([
   "base", "mochila", "bolsa", "almofada", "rodizio", "pistao", "capa", "estojo", "case", "bateria", "broca",
   "jarra", "copo", "lamina", "faca", "tampa", "peca", "kit", "jogo", "cooler", "mouse", "teclado", "headset",
   "meia", "palmilha", "cadarco", "chaveiro", "carcaca", "tela", "display", "dock", "hub", "cover",
-  // Cobertura de Busca (03/12/2026): "notebook" trazia "Memória Notebook DDR4" e
+  // Cobertura de Busca (02/12/2026): "notebook" trazia "Memória Notebook DDR4" e
   // "Pasta Executiva … Notebook" como notebook exato (faixa 4).
   "memoria", "pasta", "maleta",
 ]);
@@ -113,7 +113,7 @@ export function isAccessoryTitle(title: string, profile?: QueryProfile): boolean
 
 /**
  * O produto pedido só aparece como BRINDE de outro (Cobertura de Busca,
- * 03/12/2026): "relógio esportivo" trazia "Tênis Esportivo … + Relógio
+ * 02/12/2026): "relógio esportivo" trazia "Tênis Esportivo … + Relógio
  * Digital + Meia" em faixa 4. O título não começa pelo pedido e o pedido só
  * vem depois de "+", "com", "e" ou "brinde" → tratado como kit (faixa ≤ 2).
  */

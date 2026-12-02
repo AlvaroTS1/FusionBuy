@@ -99,7 +99,7 @@ export function matchingPhrases(text: string, phrases: readonly string[]): strin
 }
 
 /**
- * Código de modelo com afixo de loja (Cobertura de Busca, 03/12/2026):
+ * Código de modelo com afixo de loja (Cobertura de Busca, 02/12/2026):
  * "520bt" casa com "T520BTB" (JBL Tune 520BT preto = T520BT + B). Só para
  * códigos com letra E dígito e 4+ caracteres, e no máximo UMA letra antes e
  * UMA depois — "s24" (curto) nunca casa com "s24fe", e sufixo numérico
@@ -130,7 +130,7 @@ function leadWord(text: string): string | null {
 const singular = (w: string) => (w.length > 4 && w.endsWith("s") ? w.slice(0, -1) : w);
 
 /**
- * O título COMEÇA pelo produto pedido? (Cobertura de Busca, 03/12/2026)
+ * O título COMEÇA pelo produto pedido? (Cobertura de Busca, 02/12/2026)
  * Então palavras de acessório mais adiante descrevem o próprio produto:
  * "Relógio … Pulseira Silicone", "Relógio … Caixa Aço", "Tênis … Cadarço",
  * "Console Playstation 5 … Controle". Não vale quando a consulta começa pela
