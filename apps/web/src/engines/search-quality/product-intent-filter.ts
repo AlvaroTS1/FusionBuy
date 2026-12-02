@@ -377,8 +377,8 @@ export const QUERY_RULES: IntentRule[] = [
   {
     id: "airfryer",
     category: "eletrodomestico",
-    trigger: ["air fryer", "airfryer"],
-    positive: ["air fryer", "airfryer"],
+    trigger: ["air fryer", "airfryer", "fritadeira sem oleo", "fritadeira eletrica sem oleo"],
+    positive: ["air fryer", "airfryer", "fritadeira sem oleo", "fritadeira eletrica sem oleo", "fritadeira eletrica"],
     negative: ["basket liner", "forma", "grelha", "liner", "liners", "paper", "rack", "silicone mold"],
   },
   {
@@ -457,7 +457,7 @@ export const QUERY_RULES: IntentRule[] = [
   {
     id: "smartwatch",
     category: "relogio",
-    trigger: ["smartwatch", "smart watch", "galaxy watch", "apple watch"],
+    trigger: ["smartwatch", "smart watch", "galaxy watch", "apple watch", "relogio inteligente"],
     positive: ["smartwatch", "smart watch", "galaxy watch", "apple watch", "relogio inteligente"],
     negative: ["band", "correia", "pulseira", "strap", "watch band"],
   },

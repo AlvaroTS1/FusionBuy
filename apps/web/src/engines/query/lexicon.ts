@@ -37,7 +37,38 @@ export const PHRASE_SYNONYMS: Array<[RegExp, string]> = [
   [/\bgeladeira duplex\b/g, "geladeira"],
   [/\bfone de ouvido\b/g, "fone"],
   [/\bplay station\b/g, "playstation"],
+  // Qualidade de Busca (02/12/2026): equivalências reais do varejo brasileiro.
+  // Aplicadas dos DOIS lados (consulta e título) — "Fritadeira Elétrica Sem
+  // Óleo" e "Air Fryer" viram o mesmo produto; especificidade (marca, litros,
+  // voltagem) continua nos outros tokens.
+  [/\bfritadeira (eletrica )?sem oleo\b/g, "air fryer"],
+  [/\bairfryer\b/g, "air fryer"],
+  [/\brelogio inteligente\b/g, "smartwatch"],
+  [/\bsmart watch\b/g, "smartwatch"],
 ];
+
+/**
+ * Equivalentes de RECUPERAÇÃO (SQL `contains`, sem normalização de acento):
+ * um termo da consulta casa com qualquer grafia equivalente no título.
+ * Só amplia o retrieval; a relevância final continua decidindo a ordem.
+ */
+const AIR_FRYER = ["air fryer", "airfryer", "fritadeira sem óleo", "fritadeira sem oleo", "fritadeira elétrica sem óleo", "fritadeira eletrica sem oleo"];
+const SMARTWATCH = ["smartwatch", "smart watch", "relógio inteligente", "relogio inteligente"];
+export const RETRIEVAL_EQUIVALENTS: Record<string, string[]> = {
+  "air fryer": AIR_FRYER,
+  airfryer: AIR_FRYER,
+  "fritadeira sem óleo": AIR_FRYER,
+  "fritadeira sem oleo": AIR_FRYER,
+  "fritadeira elétrica sem óleo": AIR_FRYER,
+  smartwatch: SMARTWATCH,
+  "smart watch": SMARTWATCH,
+  "relógio inteligente": SMARTWATCH,
+  "relogio inteligente": SMARTWATCH,
+};
+
+export function retrievalEquivalents(term: string): string[] {
+  return RETRIEVAL_EQUIVALENTS[term.trim().toLowerCase()] ?? [term];
+}
 
 // Sinônimos de token (1 palavra) → forma canônica (que aparece no catálogo).
 export const TOKEN_SYNONYMS: Record<string, string> = {

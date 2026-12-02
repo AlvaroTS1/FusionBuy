@@ -907,7 +907,19 @@ export function SearchApp() {
                 </div>
               )}
 
+              {/* Prioridade comercial dos atalhos: Mercado Livre → Amazon → AliExpress.
+                  Sem produto certo confirmado (shortcutsFirst), todos vêm ANTES da lista. */}
+              {data.shortcutsFirst && data.mercadolivreSearch && (
+                <div className="mb-4">
+                  <MercadoLivreSearchBanner match={data.mercadolivreSearch} />
+                </div>
+              )}
               {data.amazonSearch && <AmazonSearchBanner match={data.amazonSearch} />}
+              {data.shortcutsFirst && data.aliexpressSearch && (
+                <div className="mb-4">
+                  <AliExpressSearchBanner match={data.aliexpressSearch} />
+                </div>
+              )}
 
               <div className="mb-5 flex flex-wrap items-center gap-2 text-xs">
                 <span className="muted">{dict.search.understood}</span>
@@ -966,12 +978,12 @@ export function SearchApp() {
                   ))}
                 </div>
               )}
-              {data.mercadolivreSearch && (
+              {!data.shortcutsFirst && data.mercadolivreSearch && (
                 <div className="mt-6">
                   <MercadoLivreSearchBanner match={data.mercadolivreSearch} />
                 </div>
               )}
-              {data.aliexpressSearch && (
+              {!data.shortcutsFirst && data.aliexpressSearch && (
                 <div className="mt-6">
                   <AliExpressSearchBanner match={data.aliexpressSearch} />
                 </div>

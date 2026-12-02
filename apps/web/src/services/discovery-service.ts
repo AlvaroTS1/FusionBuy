@@ -11,7 +11,7 @@ import { features } from "@/kernel/feature-flags";
 import type { IntentEngine } from "@/engines/intent/intent-engine";
 import type { SearchEngine } from "@/engines/search/search-engine";
 import type { LlmPort } from "@/engines/gpt/llm-port";
-import { rank, type RankedProduct, type SortStrategy } from "@/engines/ranking/ranking-engine";
+import type { RankedProduct, SortStrategy } from "@/engines/ranking/ranking-engine";
 import { bestPrice, isDemoProduct } from "@/engines/product-index/types";
 import type { PurchaseIntent } from "@/engines/intent/types";
 import { toCanonicalQuery, type VisionAnalysis } from "@/engines/vision/analysis";
@@ -19,12 +19,10 @@ import { extractKnowledge } from "@/engines/product-knowledge";
 import { canonicalTokens, canonicalizeKeywords } from "@/engines/query/tokenizer";
 import { hasWord } from "@/engines/query/text-match";
 import { validateResults, type DiscardReason } from "@/engines/search-quality";
-import { applyCommercialPreference, countBySource } from "@/lib/commercial-preference";
+import { countBySource } from "@/lib/commercial-preference";
 import { resolveShoppingKnowledge, categoryTerms, getDiscoveryPanel, type DiscoveryPanel } from "@/engines/fske";
-import { applySemanticRelevance } from "@/lib/semantic-relevance";
-import { dedupeAndDiversify } from "@/lib/result-diversity";
-import { applySemanticTier } from "@/lib/semantic-tier";
-import { demoteImports } from "@/lib/import-demotion";
+import { orderAndFilterSearchResults } from "@/lib/search-ordering";
+import { dropBudgetKeywords, stripBudget } from "@/lib/relevance-ranking";
 
 /**
  * Termos EXIGIDOS pela intenção (Fase 17): as próprias keywords da consulta,
@@ -212,7 +210,10 @@ export class DiscoveryService {
     // sobra é o `contains` do SQL, que não tem fronteira de palavra. Nunca
     // deixa isso acontecer: sem keywords do Intent Engine, usa os tokens
     // canônicos do próprio texto como último recurso.
-    const searchKeywords = intent.keywords.length > 0 ? intent.keywords : canonicalTokens(effectiveText);
+    // Orçamento não é termo de produto: "até R$ 3.000" virava a keyword "000"
+    // e "até R$ 500" casava com "Tênis Ollie 500" (Qualidade de Busca 02/12/2026).
+    const intentKeywords = dropBudgetKeywords(intent.keywords, effectiveText);
+    const searchKeywords = intentKeywords.length > 0 ? intentKeywords : canonicalTokens(stripBudget(effectiveText));
     const products = await this.search.search(
       {
         keywords: searchKeywords,
@@ -271,9 +272,12 @@ export class DiscoveryService {
     const requiredTerms = requiredIntentTerms(searchKeywords, intent.brand ?? fske.brand);
     // Importados (eBay EUA) por último: não geram comissão e o preço exibido
     // ignora frete/importação — ver lib/import-demotion.ts.
-    const results = demoteImports(dedupeAndDiversify(
-      applySemanticRelevance(fske, applyCommercialPreference(applySemanticTier(rank(finalProducts, input.sort ?? "relevance"), requiredTerms))),
-    ));
+    // FAIXA DE RELEVÂNCIA (Qualidade de Busca 02/12/2026): identidade do
+    // produto × pedido antes de qualquer peso comercial — ver lib/search-ordering.ts.
+    const { results, wrong } = orderAndFilterSearchResults(finalProducts, {
+      text: effectiveText, brand: intent.brand ?? fske.brand, sort: input.sort ?? "relevance", requiredTerms, fske,
+    });
+    if (wrong.length > 0) log.info("relevance filtered", { correlationId, kept: results.length, wrong: wrong.length });
 
     // 6) Resumo opcional (GPT nunca decide, só resume). Nunca conversa.
     let summary: string | null = null;
@@ -290,7 +294,10 @@ export class DiscoveryService {
       visionAnalysis, visionUnavailable,
       visionBlockedReason, visionMessage,
       effectiveQuery: effectiveText,
-      qualityDiscarded: discarded.map((d) => ({ id: d.product.id, title: d.product.title, reason: d.reason })),
+      qualityDiscarded: [
+        ...discarded.map((d) => ({ id: d.product.id, title: d.product.title, reason: d.reason })),
+        ...wrong.map((w) => ({ id: w.product.id, title: w.product.title, reason: "relevance_conflict" as const })),
+      ],
       sources: { found: countBySource(priceFiltered), shown: countBySource(results.map((r) => r.product)) },
       discoveryPanel: getDiscoveryPanel(fske),
     };

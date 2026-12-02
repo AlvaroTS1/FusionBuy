@@ -6,6 +6,7 @@ import { logger } from "@/kernel/logger";
 import { resolvePurchaseUrls } from "@/services/purchase-link-service";
 import { excludeInconsistent } from "@/engines/shopping-intelligence/consistency-detector";
 import { amazonSearchProvider } from "@/engines/connectors/amazon-search";
+import { shouldShowShortcutsFirst } from "@/lib/search-ordering";
 import { matchAliExpressSearch } from "@/engines/connectors/aliexpress-search";
 import { matchMercadoLivreSearch } from "@/engines/connectors/mercadolivre-search";
 import { translateToCanonicalQuery } from "@/i18n/search/translate";
@@ -110,6 +111,9 @@ export async function POST(req: Request) {
       aliexpressSearch,
       // Mercado Livre — atalho de busca, nunca um produto (aditivo).
       mercadolivreSearch,
+      // Qualidade de Busca (02/12/2026): sem produto certo confirmado no topo
+      // (vazio ou faixa de relevância < 3) → atalhos oficiais ANTES da lista.
+      shortcutsFirst: shouldShowShortcutsFirst(shownResults),
       // Fusion Buy Advisor — recomendações/checklist determinísticos (aditivo).
       advisor,
       // Fusion Discovery Experience (FSKE) — painel de refinamento guiado.

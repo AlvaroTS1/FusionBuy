@@ -33,6 +33,7 @@ export const SOURCE_INFO: Record<string, SourceInfo> = {
   awin: { origin: "affiliate_feed", region: "BR", freshness: "daily_feed", monetized: true, program: "Awin" },
   "shopee-affiliate": { origin: "affiliate_api", region: "BR", freshness: "realtime", monetized: true, program: "Shopee Afiliados (offerLink / generateShortLink com subIds)" },
   ebay: { origin: "marketplace_api", region: "INT", freshness: "realtime", monetized: false, program: null },
+  aliexpress: { origin: "affiliate_api", region: "INT", freshness: "realtime", monetized: true, program: "AliExpress Portals (aliexpress.affiliate.product.query) — só com conta aprovada" },
   mercadolivre: { origin: "marketplace_api", region: "BR", freshness: "realtime", monetized: false, program: null },
   "mercadolivre-search": { origin: "search_link", region: "BR", freshness: "static", monetized: false, program: "Programa de Afiliados ML — só após comprovação (MELI_AFFILIATE_VERIFIED)" },
   "amazon-search": { origin: "search_link", region: "BR", freshness: "static", monetized: true, program: "Amazon Associados (tag fusionbuybr-20)" },

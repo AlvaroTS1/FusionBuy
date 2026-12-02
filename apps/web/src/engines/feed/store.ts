@@ -14,6 +14,7 @@ import type { Product } from "@/engines/product-index/types";
 import type { ProductQuery } from "@/engines/product-index/repository";
 import { canonicalTokens, canonicalizeKeywords, overlap, tokenSet } from "@/engines/query/tokenizer";
 import { hasWord } from "@/engines/query/text-match";
+import { retrievalEquivalents } from "@/engines/query/lexicon";
 import type { FeedMerchantState, FeedProductRecord } from "./types";
 import { fingerprint, type FingerprintFields } from "./importer";
 
@@ -329,7 +330,7 @@ export class PrismaFeedStore implements FeedProductStore {
         : keywords;
     const refineTerms = [...refineKeywords, ...boostTerms];
     const fieldOr = (k: string) => [
-      { title: { contains: k, mode: "insensitive" } },
+      ...retrievalEquivalents(k).map((e) => ({ title: { contains: e, mode: "insensitive" } })),
       { brand: { contains: k, mode: "insensitive" } },
       { category: { contains: k, mode: "insensitive" } },
     ];
@@ -344,7 +345,8 @@ export class PrismaFeedStore implements FeedProductStore {
     // permissivo, só usado quando o AND estrito não junta pool suficiente) —
     // não perde recall, só deixa de deixar um rótulo de departamento
     // satisfazer sozinho uma combinação AND de alta precisão.
-    const fieldOrStrict = (k: string) => [{ title: { contains: k, mode: "insensitive" } }];
+    // Equivalentes de varejo ("fritadeira sem óleo" ↔ "air fryer") — Qualidade de Busca 02/12/2026.
+    const fieldOrStrict = (k: string) => retrievalEquivalents(k).map((e) => ({ title: { contains: e, mode: "insensitive" } }));
 
     const baseWhere: any = {};
     const activeKeys = await this.activeMerchantKeys();

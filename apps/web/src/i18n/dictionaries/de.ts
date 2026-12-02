@@ -102,6 +102,7 @@ const de: Dictionary = {
     finalAtStore: "Endpreis und Versand werden auf der Shop-Website bestätigt.",
     stale: "Preis vor einiger Zeit abgefragt; er kann sich geändert haben.",
     promoEnded: "Die Aktion zu diesem Preis ist beendet; prüfe den aktuellen Preis im Shop.",
+    convertedForeign: "Aus Fremdwährung umgerechnet, ohne Versand, Einfuhrsteuern und IOF — nicht der Endpreis in Brasilien.",
     conditions: { loyalty_level: "Käuferstufe/Mitgliedschaft", login: "angemeldetes Konto", coupon: "Gutschein", payment_method: "Zahlungsart", region: "Region/PLZ", channel: "Vertriebskanal", quantity: "Menge", time_window: "zeitlich begrenzte Aktion" },
     sameProduct: (b) => `Gleiches Produkt bestätigt (${b}).`,
     differentProduct: (d) => `Achtung: nicht dasselbe Produkt — ${d}. Vergleiche die Spezifikationen, nicht nur den Preis.`,

@@ -25,6 +25,25 @@ import { OfficialFeedConnector } from "./official-feed-connector";
 import { sourceInfo } from "./source-info";
 import type { AdapterHealth, PlatformSpec, UniversalConnector } from "./universal-connector";
 
+export type SearchMarket = "BR" | "international";
+
+/** Fontes internacionais liberadas explicitamente (ex.: "ebay"). */
+function enabledInternationalSources(): Set<string> {
+  return new Set((process.env.SEARCH_INTERNATIONAL_SOURCES ?? "").split(",").map((s) => s.trim().toLowerCase()).filter(Boolean));
+}
+
+/**
+ * Brasil: só fontes brasileiras OU internacionais com comissão rastreada
+ * (ex.: AliExpress via programa de afiliados). eBay (INT, sem comissão) só
+ * com liberação explícita. Modalidade internacional: todas.
+ */
+export function isSearchableInMarket(connectorId: string, market: SearchMarket = "BR"): boolean {
+  if (market === "international") return true;
+  const info = sourceInfo(connectorId);
+  if (info.region === "BR") return true;
+  return info.monetized || enabledInternationalSources().has(connectorId);
+}
+
 // Adapters bespoke que sobrescrevem o CatalogAdapter genérico (integração real).
 const BESPOKE: Record<string, () => UniversalConnector> = {
   ebay: () => new EbayConnector(),
@@ -78,12 +97,20 @@ export class ConnectorRegistry {
     return [...this.connectors, ...this.official];
   }
 
-  active(): MarketplaceConnector[] {
-    return [...this.connectors, ...this.official].filter((c) => c.isConfigured());
+  /**
+   * Conectores consultados na busca. Mercado padrão = Brasil: fonte
+   * INTERNACIONAL e SEM comissão (hoje: eBay EUA — sem EPN, preço convertido
+   * sem frete/importação) fica FORA da busca e do ranking, mas continua
+   * configurada e saudável (credenciais intactas). Reativação futura numa
+   * modalidade internacional: SEARCH_INTERNATIONAL_SOURCES=ebay (lista por
+   * vírgula) ou market "international". Ver isSearchableInMarket.
+   */
+  active(market: SearchMarket = "BR"): MarketplaceConnector[] {
+    return [...this.connectors, ...this.official].filter((c) => c.isConfigured() && isSearchableInMarket(c.id, market));
   }
 
   status(): ConnectorStatus[] {
-    return [...this.connectors, ...this.official].map((c) => ({ id: c.id, label: c.label, configured: c.isConfigured(), source: sourceInfo(c.id) }));
+    return [...this.connectors, ...this.official].map((c) => ({ id: c.id, label: c.label, configured: c.isConfigured(), searchable: isSearchableInMarket(c.id), source: sourceInfo(c.id) }));
   }
 
   /**

@@ -92,7 +92,7 @@ function productCategory(product: Product): BroadCategory | null {
   return detectCategoryStrict(product.category.name) ?? detectCategoryStrict(product.title);
 }
 
-export type DiscardReason = "media_not_product" | "category_mismatch" | "accessory_not_main" | "intent_mismatch";
+export type DiscardReason = "media_not_product" | "category_mismatch" | "accessory_not_main" | "intent_mismatch" | "relevance_conflict";
 
 export interface QualityCheckedResults {
   kept: Product[];
@@ -115,7 +115,7 @@ export interface SearchQualityTrace {
 }
 
 export function traceSearchQuality(query: QualityQuery, products: Product[], result: QualityCheckedResults): SearchQualityTrace {
-  const discardedByReason: Record<DiscardReason, number> = { media_not_product: 0, category_mismatch: 0, accessory_not_main: 0, intent_mismatch: 0 };
+  const discardedByReason: Record<DiscardReason, number> = { media_not_product: 0, category_mismatch: 0, accessory_not_main: 0, intent_mismatch: 0, relevance_conflict: 0 };
   const discardedByCandidateType: Record<string, number> = {};
   let requestedTypes: string[] = [];
   for (const d of result.discarded) {
