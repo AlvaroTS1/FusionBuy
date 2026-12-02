@@ -12,7 +12,7 @@ export function AmazonSearchBanner({ match }: { match: AmazonSearchMatch }) {
         <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/12 px-2 py-1 text-[11px] font-semibold text-emerald-600 dark:text-emerald-400">
           🏬 Amazon Oficial
         </span>
-        <p className="text-sm">Encontramos resultados oficiais na Amazon.</p>
+        <p className="text-sm">Buscar na Amazon <span className="muted">(abre a busca da loja, não é um produto encontrado aqui)</span>.</p>
       </div>
       <a
         href={match.affiliateUrl}
@@ -20,7 +20,7 @@ export function AmazonSearchBanner({ match }: { match: AmazonSearchMatch }) {
         rel="sponsored noopener noreferrer"
         className="btn-primary min-h-[44px] rounded-xl px-4 py-2 text-sm font-semibold"
       >
-        Ver ofertas na Amazon
+        Buscar na Amazon
       </a>
     </div>
   );

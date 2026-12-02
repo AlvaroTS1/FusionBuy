@@ -908,7 +908,11 @@ export function SearchApp() {
               )}
 
               {/* Prioridade comercial dos atalhos: Mercado Livre → Amazon → AliExpress.
-                  Sem produto certo confirmado (shortcutsFirst), todos vêm ANTES da lista. */}
+                  Sem produto certo confirmado (shortcutsFirst), todos vêm ANTES da lista,
+                  com uma frase dizendo que são BUSCAS nas lojas, não produtos encontrados. */}
+              {data.shortcutsFirst && (data.mercadolivreSearch || data.amazonSearch || data.aliexpressSearch) && (
+                <p className="mb-3 text-sm muted" role="note">{dict.search.shortcutsLead}</p>
+              )}
               {data.shortcutsFirst && data.mercadolivreSearch && (
                 <div className="mb-4">
                   <MercadoLivreSearchBanner match={data.mercadolivreSearch} />

@@ -13,7 +13,7 @@ export function MercadoLivreSearchBanner({ match }: { match: MercadoLivreSearchM
           🛒 Mercado Livre
         </span>
         <div>
-          <p className="text-sm">Também procurar no Mercado Livre.</p>
+          <p className="text-sm">Buscar no Mercado Livre <span className="muted">(abre a busca da loja, não é um produto encontrado aqui)</span>.</p>
           {/* O ML documenta preço por nível de comprador, cupons, Pix e frete por CEP:
               nenhum valor daqui é universal (docs/AUDITORIA_DIVERGENCIA_PRECOS_MERCADO_LIVRE.md). */}
           <p className="text-[11px] muted">
@@ -27,7 +27,7 @@ export function MercadoLivreSearchBanner({ match }: { match: MercadoLivreSearchM
         rel={match.monetized ? "sponsored noopener noreferrer" : "nofollow noopener noreferrer"}
         className="chip min-h-[44px] rounded-xl px-4 py-2 text-sm font-semibold"
       >
-        Ver no Mercado Livre
+        Buscar no Mercado Livre
       </a>
     </div>
   );

@@ -13,7 +13,7 @@ export function AliExpressSearchBanner({ match }: { match: AliExpressSearchMatch
           🌏 Importado
         </span>
         <p className="text-sm">
-          Também procurar no AliExpress. <span className="muted">Preço sem frete e impostos de importação.</span>
+          Buscar no AliExpress <span className="muted">(abre a busca da loja, não é um produto encontrado aqui). Preço sem frete e impostos de importação.</span>
         </p>
       </div>
       <a
@@ -22,7 +22,7 @@ export function AliExpressSearchBanner({ match }: { match: AliExpressSearchMatch
         rel="sponsored noopener noreferrer"
         className="chip min-h-[44px] rounded-xl px-4 py-2 text-sm font-semibold"
       >
-        Ver no AliExpress
+        Buscar no AliExpress
       </a>
     </div>
   );

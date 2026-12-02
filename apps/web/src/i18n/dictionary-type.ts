@@ -59,6 +59,8 @@ export interface Dictionary {
     noResults: string;
     noResultsVision: string;
     understood: string;
+    /** Acima dos atalhos de loja quando eles vêm ANTES da lista: são buscas, não produtos. */
+    shortcutsLead: string;
     storesCount: (n: number) => string;
     aiOn: string;
     aiSmartMode: string;

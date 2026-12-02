@@ -26,6 +26,7 @@
  * API) — ali substring pode ser desejado de propósito; isso continua sendo
  * decisão explícita de quem chama (ver INTENTIONAL SUBSTRING no relatório).
  */
+import { BRANDS } from "./lexicon";
 
 function escapeRegExp(value: string): string {
   return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -95,4 +96,51 @@ export function findPhrase(text: string, phrases: readonly string[]): string | n
 /** Todas as frases de `phrases` cujas palavras aparecem (qualquer ordem) em `text`. */
 export function matchingPhrases(text: string, phrases: readonly string[]): string[] {
   return phrases.filter((p) => unorderedPhraseMatch(text, p));
+}
+
+/**
+ * Código de modelo com afixo de loja (Cobertura de Busca, 02/12/2026):
+ * "520bt" casa com "T520BTB" (JBL Tune 520BT preto = T520BT + B). Só para
+ * códigos com letra E dígito e 4+ caracteres, e no máximo UMA letra antes e
+ * UMA depois — "s24" (curto) nunca casa com "s24fe", e sufixo numérico
+ * ("520bt2") nunca casa.
+ */
+export function modelCodeIn(text: string, token: string): boolean {
+  const t = token.toLowerCase().replace(/[^a-z0-9]/g, "");
+  if (t.length < 4 || !/[a-z]/.test(t) || !/\d/.test(t)) return false;
+  const words = text.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").split(/[^a-z0-9]+/);
+  return words.some((w) => {
+    const i = w.indexOf(t);
+    if (i < 0) return false;
+    const pre = w.slice(0, i);
+    const suf = w.slice(i + t.length);
+    return pre.length <= 1 && suf.length <= 1 && /^[a-z]*$/.test(pre) && /^[a-z]*$/.test(suf);
+  });
+}
+
+const LEAD_SKIP = new Set([
+  "a", "o", "um", "uma", "de", "do", "da", "para", "pra", "com", "quero", "comprar", "procuro", "melhor",
+  "novo", "nova", "original", "oficial", "lancamento", "promocao", "oferta", "infantil", "masculino",
+  "masculina", "feminino", "feminina", "unissex", "kit",
+]);
+function leadWord(text: string): string | null {
+  const words = text.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").split(/[^a-z0-9]+/);
+  return words.find((w) => w.length > 0 && !LEAD_SKIP.has(w)) ?? null;
+}
+const singular = (w: string) => (w.length > 4 && w.endsWith("s") ? w.slice(0, -1) : w);
+
+/**
+ * O título COMEÇA pelo produto pedido? (Cobertura de Busca, 02/12/2026)
+ * Então palavras de acessório mais adiante descrevem o próprio produto:
+ * "Relógio … Pulseira Silicone", "Relógio … Caixa Aço", "Tênis … Cadarço",
+ * "Console Playstation 5 … Controle". Não vale quando a consulta começa pela
+ * marca ("Nike tênis" × "Nike Cadarço") — a marca não diz o que é o produto.
+ */
+export function titleLeadsWithQueryProduct(queryText: string, title: string, brandNames: string[] = []): boolean {
+  const q = leadWord(queryText);
+  const t = leadWord(title);
+  if (!q || !t || q.length < 3 || /\d/.test(q)) return false;
+  const brands = brandNames.map((b) => leadWord(b)).filter(Boolean);
+  if (brands.includes(q) || BRANDS.has(q)) return false;
+  return singular(q) === singular(t);
 }

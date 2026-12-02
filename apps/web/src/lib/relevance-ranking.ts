@@ -22,6 +22,7 @@ import type { RankedProduct } from "@/engines/ranking/ranking-engine";
 import type { Offer, Product } from "@/engines/product-index/types";
 import { extractIdentity, normalizeGtin, type ProductIdentity } from "@/engines/price-integrity/identity";
 import { canonicalTokens } from "@/engines/query/tokenizer";
+import { modelCodeIn } from "@/engines/query/text-match";
 import { deaccentLower } from "@/engines/query/normalize";
 import { sourceInfo } from "@/engines/connectors/source-info";
 
@@ -53,6 +54,9 @@ const ACCESSORY_HEADS = new Set([
   "base", "mochila", "bolsa", "almofada", "rodizio", "pistao", "capa", "estojo", "case", "bateria", "broca",
   "jarra", "copo", "lamina", "faca", "tampa", "peca", "kit", "jogo", "cooler", "mouse", "teclado", "headset",
   "meia", "palmilha", "cadarco", "chaveiro", "carcaca", "tela", "display", "dock", "hub", "cover",
+  // Cobertura de Busca (02/12/2026): "notebook" trazia "Memória Notebook DDR4" e
+  // "Pasta Executiva … Notebook" como notebook exato (faixa 4).
+  "memoria", "pasta", "maleta",
 ]);
 /** Tokens de unidade que o anúncio costuma abreviar ('50"', "4L", "128GB"). */
 const UNIT_TOKENS = new Set(["polegada", "polegadas", "pol", "litro", "litros", "l", "gb", "tb", "ml", "kg", "w", "v"]);
@@ -61,7 +65,7 @@ const UNIT_TOKENS = new Set(["polegada", "polegadas", "pol", "litro", "litros", 
 const MODEL_QUALIFIERS = ["pro", "max", "plus", "ultra", "mini", "lite", "fe", "ti", "super", "xt", "slim"];
 
 /** Palavras que nunca são o "produto" (abrem o título antes do substantivo). */
-const LEADING_NOISE = new Set(["novo", "nova", "original", "oficial", "lancamento", "promocao", "oferta", "super", "mega", "premium", "1", "2", "3"]);
+const LEADING_NOISE = new Set(["novo", "nova", "original", "oficial", "lancamento", "promocao", "oferta", "super", "mega", "premium", "1", "2", "3", "infantil", "masculino", "feminino", "unissex"]);
 
 /** Tira orçamento ("até R$ 500", "R$ 3.000", "300 reais") — não é termo de produto. */
 export function stripBudget(text: string): string {
@@ -105,6 +109,22 @@ export function isAccessoryTitle(title: string, profile?: QueryProfile): boolean
   if (/\bcompat[ií]vel com\b|\bcompativel\b/.test(t)) return true;
   if (profile?.head && new RegExp(`\\bpara\\s+(o\\s+|a\\s+)?${profile.head}\\b`).test(t)) return true;
   return false;
+}
+
+/**
+ * O produto pedido só aparece como BRINDE de outro (Cobertura de Busca,
+ * 02/12/2026): "relógio esportivo" trazia "Tênis Esportivo … + Relógio
+ * Digital + Meia" em faixa 4. O título não começa pelo pedido e o pedido só
+ * vem depois de "+", "com", "e" ou "brinde" → tratado como kit (faixa ≤ 2).
+ */
+function isGiftOfOtherProduct(title: string, q: QueryProfile): boolean {
+  if (!q.head || q.head.length < 3) return false;
+  const lead = firstWords(title, 1)[0];
+  if (!lead || lead === q.head) return false;
+  const t = ` ${deaccentLower(title).replace(/[^a-z0-9+ ]+/g, " ")} `;
+  const first = t.search(new RegExp(`\\b${q.head}\\b`));
+  if (first < 0) return false;
+  return /(\+|\bcom\b|\be\b|\bbrinde\b)\s*(\S+\s+){0,2}$/.test(t.slice(0, first));
 }
 
 export function buildQueryProfile(text: string, brand?: string | null): QueryProfile {
@@ -159,7 +179,7 @@ export function assessRelevance(p: Product, q: QueryProfile): RelevanceAssessmen
   // Unidade escrita de outro jeito ('50"' × "50 polegadas", "4L" × "4 litros")
   // conta como presente quando a MEDIDA pedida está confirmada no anúncio.
   const measureConfirmed = Object.entries(q.identity.measures).some(([k, v]) => id.measures[k] === v);
-  const matched = q.tokens.filter((t) => titleTokens.has(t) || (measureConfirmed && UNIT_TOKENS.has(t)));
+  const matched = q.tokens.filter((t) => titleTokens.has(t) || (measureConfirmed && UNIT_TOKENS.has(t)) || modelCodeIn(p.title, t));
   const coverage = q.tokens.length ? matched.length / q.tokens.length : 0;
   const conflicts: string[] = [];
 
@@ -217,7 +237,7 @@ export function assessRelevance(p: Product, q: QueryProfile): RelevanceAssessmen
   const askedText = ` ${deaccentLower(q.text)} `;
   const extraQualifier = MODEL_QUALIFIERS.some((w) => new RegExp(`\\b${w}\\b`).test(deaccentLower(p.title)) && !askedText.includes(` ${w} `));
   // Kit/várias unidades quando o pedido é uma unidade.
-  const softKit = !q.identity.isKit && (id.isKit || (id.unitCount ?? 1) > 1) && !accessory;
+  const softKit = (!q.identity.isKit && (id.isKit || (id.unitCount ?? 1) > 1) && !accessory) || isGiftOfOtherProduct(p.title, q);
 
   let band: RelevanceBand;
   if (conflicts.length) band = 0;
