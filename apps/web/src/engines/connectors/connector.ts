@@ -20,6 +20,8 @@ export interface ConnectorStatus {
   id: string;
   label: string;
   configured: boolean;
+  /** Participa da busca no mercado padrão (BR)? false = configurado, mas fora (ex.: eBay EUA). */
+  searchable?: boolean;
   /** Origem/monetização declaradas (source-info.ts) — auditoria, nunca ranking. */
   source?: import("./source-info").SourceInfo;
 }
