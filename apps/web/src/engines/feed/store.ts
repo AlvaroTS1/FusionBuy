@@ -15,6 +15,10 @@ import type { ProductQuery } from "@/engines/product-index/repository";
 import { canonicalTokens, canonicalizeKeywords, overlap, tokenSet } from "@/engines/query/tokenizer";
 import { hasWord } from "@/engines/query/text-match";
 import type { FeedMerchantState, FeedProductRecord } from "./types";
+import { fingerprint, type FingerprintFields } from "./importer";
+
+const FINGERPRINT_PAGE = 5_000;
+const DELETE_CHUNK = 1_000;
 
 function slug(s: string): string {
   return s.toLowerCase().normalize("NFD").replace(/[^\p{L}\p{N}]+/gu, "-").replace(/(^-|-$)/g, "") || "feed";
@@ -58,6 +62,14 @@ export interface FeedDiff {
 export interface FeedProductStore {
   /** Produtos atuais de um merchant (para diff). */
   getByMerchant(merchantKey: string): Promise<FeedProductRecord[]>;
+  /**
+   * externalId -> fingerprint dos produtos atuais. Só os campos relevantes,
+   * lidos em páginas: nunca carrega as linhas inteiras, mesmo em feeds de
+   * centenas de milhares de itens.
+   */
+  getFingerprints(merchantKey: string): Promise<Map<string, string>>;
+  /** Quantos produtos o merchant tem (sem carregar as linhas). */
+  countByMerchant(merchantKey: string): Promise<number>;
   /** Aplica o diff já calculado (upsert de added+updated, remove removedIds). */
   applyDiff(merchantKey: string, diff: FeedDiff): Promise<void>;
   /** Busca local para o conector (nunca dispara rede). */
@@ -93,6 +105,16 @@ export class InMemoryFeedStore implements FeedProductStore {
 
   async getByMerchant(merchantKey: string): Promise<FeedProductRecord[]> {
     return Array.from(this.products.get(merchantKey)?.values() ?? []);
+  }
+
+  async getFingerprints(merchantKey: string): Promise<Map<string, string>> {
+    const out = new Map<string, string>();
+    for (const r of this.products.get(merchantKey)?.values() ?? []) out.set(r.externalId, fingerprint(r));
+    return out;
+  }
+
+  async countByMerchant(merchantKey: string): Promise<number> {
+    return this.products.get(merchantKey)?.size ?? 0;
   }
 
   async applyDiff(merchantKey: string, diff: FeedDiff): Promise<void> {
@@ -170,6 +192,28 @@ export class PrismaFeedStore implements FeedProductStore {
     return keys;
   }
 
+  async getFingerprints(merchantKey: string): Promise<Map<string, string>> {
+    const out = new Map<string, string>();
+    let cursor: string | null = null;
+    for (;;) {
+      const rows: Array<FingerprintFields & { id: string; externalId: string }> = await this.prisma.feedProduct.findMany({
+        where: { merchantKey },
+        select: { id: true, externalId: true, title: true, priceBRL: true, imageUrl: true, deeplink: true, inStock: true, gtin: true, brand: true, category: true },
+        orderBy: { id: "asc" },
+        take: FINGERPRINT_PAGE,
+        ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
+      });
+      for (const r of rows) out.set(r.externalId, fingerprint(r));
+      if (rows.length < FINGERPRINT_PAGE) break;
+      cursor = rows[rows.length - 1].id;
+    }
+    return out;
+  }
+
+  async countByMerchant(merchantKey: string): Promise<number> {
+    return this.prisma.feedProduct.count({ where: { merchantKey } });
+  }
+
   async getByMerchant(merchantKey: string): Promise<FeedProductRecord[]> {
     const rows = await this.prisma.feedProduct.findMany({ where: { merchantKey } });
     return rows.map((r: any) => ({
@@ -206,8 +250,10 @@ export class PrismaFeedStore implements FeedProductStore {
         this.prisma.feedProduct.createMany({ data: diff.updated, skipDuplicates: true }),
       ]);
     }
-    if (diff.removedIds.length > 0) {
-      await this.prisma.feedProduct.deleteMany({ where: { merchantKey, externalId: { in: diff.removedIds } } });
+    // Em lotes: um feed grande pode remover dezenas de milhares de itens de uma vez.
+    for (let i = 0; i < diff.removedIds.length; i += DELETE_CHUNK) {
+      const chunk = diff.removedIds.slice(i, i + DELETE_CHUNK);
+      await this.prisma.feedProduct.deleteMany({ where: { merchantKey, externalId: { in: chunk } } });
     }
   }
 

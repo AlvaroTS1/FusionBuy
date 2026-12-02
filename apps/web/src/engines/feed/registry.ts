@@ -14,7 +14,7 @@ import { feedConfig } from "./config";
 import { downloadFeedStream, redactFeedUrl } from "./downloader";
 import { IncrementalAwinFeedParser } from "./csv-parser";
 import { normalizeFeedRow } from "./normalizer";
-import { relevantlyEqual } from "./importer";
+import { fingerprint } from "./importer";
 import { discoverFeedMerchants } from "./discovery";
 import { computeBackoffMs } from "./scheduler";
 import { getFeedStore, type FeedProductStore } from "./store";
@@ -23,6 +23,7 @@ import type { FeedMerchantConfig, FeedMerchantState, FeedProductRecord, FeedRow,
 const log = logger.child("feed-registry");
 const fx = new FxRateProvider();
 const BATCH_SIZE = 500; // upsert em lotes — nunca guarda o feed inteiro em memória
+const SEEN = ""; // marca no Map de fingerprints: item já visto no feed atual (fingerprint nunca é vazia)
 
 export class FeedRegistry {
   constructor(private readonly store: FeedProductStore = getFeedStore()) {}
@@ -96,9 +97,11 @@ export class FeedRegistry {
     }
 
     try {
-      const currentList = await this.store.getByMerchant(merchant.merchantKey);
-      const currentById = new Map(currentList.map((r) => [r.externalId, r]));
-      const seenIds = new Set<string>();
+      // externalId -> fingerprint (ou SEEN depois que o item aparece no feed
+      // novo). Um único Map de strings curtas: antes eram todas as linhas do
+      // banco (com descrição) mais um Set à parte, e os feeds da Dafiti
+      // estouravam a memória da função (01/12/2026).
+      const known = await this.store.getFingerprints(merchant.merchantKey);
       const usdBrlRate = await fx.getUsdToBrlRate();
       const parser = new IncrementalAwinFeedParser();
 
@@ -119,11 +122,12 @@ export class FeedRegistry {
       const processRows = async (rows: FeedRow[]) => {
         for (const row of rows) {
           const rec = normalizeFeedRow(row, merchant, { usdBrlRate });
-          if (!rec || seenIds.has(rec.externalId)) continue;
-          seenIds.add(rec.externalId);
-          const prev = currentById.get(rec.externalId);
-          if (!prev) addedBatch.push(rec);
-          else if (!relevantlyEqual(prev, rec)) updatedBatch.push(rec);
+          if (!rec) continue;
+          const prev = known.get(rec.externalId);
+          if (prev === SEEN) continue; // duplicado dentro do próprio feed
+          known.set(rec.externalId, SEEN);
+          if (prev === undefined) addedBatch.push(rec);
+          else if (prev !== fingerprint(rec)) updatedBatch.push(rec);
           if (addedBatch.length + updatedBatch.length >= BATCH_SIZE) await flushBatch();
         }
       };
@@ -141,11 +145,13 @@ export class FeedRegistry {
       await processRows(parser.flush());
       await flushBatch();
 
-      const removedIds = currentList.map((r) => r.externalId).filter((id) => !seenIds.has(id));
+      const removedIds: string[] = [];
+      for (const [id, v] of known) if (v !== SEEN) removedIds.push(id);
+      known.clear();
       if (removedIds.length > 0) await this.store.applyDiff(merchant.merchantKey, { added: [], updated: [], removedIds });
 
       const durationMs = Date.now() - started;
-      const total = await this.store.getByMerchant(merchant.merchantKey).then((r) => r.length);
+      const total = await this.store.countByMerchant(merchant.merchantKey);
 
       await this.store.upsertMerchantState({
         merchantKey: merchant.merchantKey, merchantName: merchant.merchantName, awinAdvertiserId: merchant.awinAdvertiserId,

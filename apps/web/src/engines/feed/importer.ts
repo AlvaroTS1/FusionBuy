@@ -5,6 +5,7 @@
  * merchant) e calcula só o necessário: novos, alterados (qualquer campo
  * relevante mudou) e removidos (existiam e sumiram do feed atual).
  */
+import { createHash } from "node:crypto";
 import type { FeedDiff, FeedProductStore } from "./store";
 import type { FeedProductRecord } from "./types";
 
@@ -24,6 +25,20 @@ export function relevantlyEqual(a: FeedProductRecord, b: FeedProductRecord): boo
     a.brand === b.brand &&
     a.category === b.category
   );
+}
+
+/** Campos que contam como "mudou de verdade" (os mesmos de relevantlyEqual). */
+export type FingerprintFields = Pick<FeedProductRecord, "title" | "priceBRL" | "imageUrl" | "deeplink" | "inStock" | "gtin" | "brand" | "category">;
+
+/**
+ * Impressão digital compacta (16 caracteres) dos campos relevantes. Permite
+ * comparar o feed novo com o banco sem carregar as linhas inteiras (com
+ * descrição) em memória: os feeds da Dafiti estouravam a memória da função
+ * (01/12/2026). fingerprint(a) === fingerprint(b) equivale a relevantlyEqual(a, b).
+ */
+export function fingerprint(r: FingerprintFields): string {
+  const parts = [r.title, String(r.priceBRL), r.imageUrl, r.deeplink, r.inStock ? "1" : "0", r.gtin ?? "\u0000", r.brand, r.category];
+  return createHash("sha1").update(parts.join("\u0001")).digest("base64").slice(0, 16);
 }
 
 export function computeFeedDiff(current: FeedProductRecord[], incoming: FeedProductRecord[]): FeedDiff {
