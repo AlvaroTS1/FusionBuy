@@ -77,6 +77,23 @@ async function main() {
   check("fonte mercadolivre-search declarada sem comissão", sourceInfo("mercadolivre-search").monetized === false);
   check("conector da API continua sem comissão", sourceInfo("mercadolivre").monetized === false);
 
+  console.log("\n[6] Formato validado pelo dono (link do painel, 01/12/2026)");
+  // Link oficial testado: mercadolivre.com.br/social/saal9256152?matt_word=saal9256152&matt_tool=67684370&forceInApp=true&ref=<assinado>
+  const VALIDATED = new URL("https://www.mercadolivre.com.br/social/saal9256152?matt_word=saal9256152&matt_tool=67684370&forceInApp=true");
+  process.env.MELI_LINK_AFFILIATE_TAG = VALIDATED.searchParams.get("matt_word")!;
+  process.env.MELI_LINK_AFFILIATE_TOOL = VALIDATED.searchParams.get("matt_tool")!;
+  process.env.MELI_AFFILIATE_VERIFIED = "true";
+  for (const [q, path] of [["fone bluetooth JBL até R$ 300", "/fone-bluetooth-jbl"], ["air fryer 4L 220V", "/air-fryer-4l-220v"], ["tênis de corrida", "/t%C3%AAnis-de-corrida"]] as const) {
+    const m = (await matchMercadoLivreSearch(q))!;
+    const mu = new URL(m.url);
+    check(`"${q}" → botão automático com afiliado`, m.monetized === true && mu.hostname === "lista.mercadolivre.com.br" && mu.pathname === path);
+    check(`"${q}" → matt_word/matt_tool idênticos ao link validado`, mu.searchParams.get("matt_word") === "saal9256152" && mu.searchParams.get("matt_tool") === "67684370");
+    check(`"${q}" → nenhum 'ref' inventado (é assinado pelo painel)`, !mu.searchParams.has("ref"));
+  }
+  delete process.env.MELI_LINK_AFFILIATE_TAG;
+  delete process.env.MELI_LINK_AFFILIATE_TOOL;
+  delete process.env.MELI_AFFILIATE_VERIFIED;
+
   console.log(`\nRESULTADO: ${passed} passaram, ${failed} falharam\n`);
   if (failed > 0) process.exit(1);
 }

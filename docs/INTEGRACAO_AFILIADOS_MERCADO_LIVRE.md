@@ -46,6 +46,24 @@ Investigado: geração de links, listas recomendadas, etiquetas, feeds, exporta�
 - `MercadoLivreSearchBanner`: botão "Ver no Mercado Livre"; `rel="sponsored"` só quando monetizado, senão `nofollow`.
 - `source-info`: fonte `mercadolivre-search` declarada `monetized: false`.
 
+## 3.4 Formato validado (atualização 02/12/2026)
+
+O dono testou e comprovou em 01/12 o link oficial do painel:
+`https://www.mercadolivre.com.br/social/saal9256152?matt_word=saal9256152&matt_tool=67684370&forceInApp=true&ref=<token assinado>`
+
+| Parâmetro | Validado | Implementação |
+|---|---|---|
+| `matt_word` (etiqueta) | `saal9256152` | `MELI_LINK_AFFILIATE_TAG` → `matt_word` ✔ |
+| `matt_tool` | `67684370` | `MELI_LINK_AFFILIATE_TOOL` → `matt_tool` ✔ |
+| `ref` | token opaco assinado pelo painel, vinculado àquela página `/social/` | **não reproduzido** (não se gera por produto; nada inventado) |
+| `forceInApp=true` | abre o app no celular | não usado (não é parâmetro de atribuição) |
+
+Nenhuma correção de código foi necessária: o Link Engine já gera `lista.mercadolivre.com.br/<termos>?matt_word=…&matt_tool=…`. O teste `[6]` de `scripts/mercadolivre-affiliate.test.ts` usa exatamente esses valores. Checagem do destino: `lista.mercadolivre.com.br/fone-bluetooth-jbl?matt_word=saal9256152&matt_tool=67684370` responde 302 para a verificação anti-robô do ML com `go=` preservando os dois parâmetros.
+
+**Para ligar em produção (exige autorização do dono):** criar na Vercel `MELI_LINK_AFFILIATE_TAG=saal9256152`, `MELI_LINK_AFFILIATE_TOOL=67684370` e `MELI_AFFILIATE_VERIFIED=true`, fazer o merge e publicar.
+
+Ponto de atenção: o link validado é da página `/social/` (com `ref`). O destino do botão é a **busca**, só com `matt_word` + `matt_tool`. Recomenda-se conferir no painel, nos primeiros dias, se os cliques vindos do Fusion Buy aparecem.
+
 ## 4. O que funciona e o que depende de autorização
 
 **Funciona agora (local):** busca → botão automático para a busca do ML com os termos certos, sem comissão e sem tocar na API de desenvolvedor.
