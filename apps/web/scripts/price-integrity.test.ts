@@ -8,6 +8,8 @@ import {
   assessComparison, assessFreshness, compareProducts, extractIdentity, normalizeGtin, priceNoticeFor, type PriceQuote,
 } from "../src/engines/price-integrity";
 import { analyzePriceList, quoteFromSalePrice, quoteFromTopDealPrice } from "../src/engines/price-integrity/mercadolivre-prices";
+import { comparisonNotice, offerPriceNotice } from "../src/lib/price-notice";
+import type { Dictionary } from "../src/i18n/dictionary-type";
 
 let passed = 0, failed = 0;
 const check = (n: string, c: boolean) => { if (c) { passed++; console.log(`  PASS · ${n}`); } else { failed++; console.log(`  FAIL · ${n}`); } };
@@ -139,6 +141,19 @@ async function main() {
   check("grupo de 3 com um conflito → different", three.verdict === "different");
   const unknownVolt = compareProducts(prod("Air Fryer Mondial 4L"), prod("Air Fryer Mondial 4L 220V"));
   check("atributo ausente num lado não vira conflito nem igualdade (fica unconfirmed)", unknownVolt.verdict === "unconfirmed");
+
+  console.log("\n[8] Textos da interface (6 idiomas)");
+  const langs = await Promise.all(["pt", "en", "es", "fr", "it", "de"].map(async (l) => [l, (await import(`../src/i18n/dictionaries/${l}`)).default as Dictionary] as const));
+  for (const [l, d] of langs) {
+    const t = offerPriceNotice(d, ml.offers[0], NOW);
+    check(`${l}: oferta do ML recebe aviso com as condições`, !!t && t.includes(d.price.conditions.coupon) && t.includes(d.price.finalAtStore));
+    check(`${l}: kit × unidade avisa 'não é o mesmo produto'`, comparisonNotice(d, [prod("Pilha Duracell AA"), prod("Kit com 4 Pilhas Duracell AA")], NOW)?.tone === "warn");
+  }
+  const pt = langs[0][1];
+  check("pt: Awin sem condição → sem aviso", offerPriceNotice(pt, awin.offers[0], NOW) === null);
+  check("pt: mesmo GTIN e preço limpo → faixa verde 'Mesmo produto confirmado'", comparisonNotice(pt, [prod("A", { gtin: g, quote: quote({}) }), prod("A", { gtin: g, quote: quote({}) })], NOW)?.tone === "ok");
+  check("pt: conflito cita o campo (voltagem)", /voltagem: 220 × 127/.test(comparisonNotice(pt, [prod("A 220V"), prod("A 127V")], NOW)!.text));
+  check("pt: 1 produto só → sem faixa", comparisonNotice(pt, [prod("A")], NOW) === null);
 
   console.log(`\nRESULTADO: ${passed} passaram, ${failed} falharam\n`);
   if (failed > 0) process.exit(1);

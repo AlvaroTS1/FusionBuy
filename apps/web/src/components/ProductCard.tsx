@@ -7,6 +7,7 @@ import { isOfficialStore } from "@/lib/commercial-preference";
 import { badgeClass, offerLine, type Badge } from "@/lib/badges";
 import type { ResultProduct } from "@/lib/types";
 import { useT } from "@/i18n/context";
+import { offerPriceNotice } from "@/lib/price-notice";
 
 interface Props {
   product: ResultProduct;
@@ -32,6 +33,8 @@ export function ProductCard({
   const cardRef = useRef<HTMLDivElement>(null);
   const offer = bestOffer(product);
   const price = bestPrice(product);
+  // Preço é uma observação, não uma promessa: avisa quando depende de condições da loja.
+  const priceNotice = offerPriceNotice(dict, offer);
 
   const handleFav = () => {
     if (!isFavorite) {
@@ -121,6 +124,7 @@ export function ProductCard({
               )}
               <span>{offerLine(product)}</span>
             </div>
+            {priceNotice && <div className="mt-1 text-[10.5px] leading-snug muted">ⓘ {priceNotice}</div>}
             {product._reason && <div className="mt-1 text-[11px] font-medium text-accent">{product._reason}</div>}
           </div>
 

@@ -12,7 +12,14 @@ export function MercadoLivreSearchBanner({ match }: { match: MercadoLivreSearchM
         <span className="inline-flex items-center gap-1 rounded-full bg-yellow-400/15 px-2 py-1 text-[11px] font-semibold text-yellow-700 dark:text-yellow-300">
           🛒 Mercado Livre
         </span>
-        <p className="text-sm">Também procurar no Mercado Livre.</p>
+        <div>
+          <p className="text-sm">Também procurar no Mercado Livre.</p>
+          {/* O ML documenta preço por nível de comprador, cupons, Pix e frete por CEP:
+              nenhum valor daqui é universal (docs/AUDITORIA_DIVERGENCIA_PRECOS_MERCADO_LIVRE.md). */}
+          <p className="text-[11px] muted">
+            Preço final e frete são confirmados no Mercado Livre e podem variar por conta, nível Meli+, região, cupom ou forma de pagamento.
+          </p>
+        </div>
       </div>
       <a
         href={match.url}

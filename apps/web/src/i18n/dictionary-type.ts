@@ -97,6 +97,20 @@ export interface Dictionary {
     fewReviews: string;
     removeFromCompare: (title: string) => string;
   };
+  /** Integridade de preço (engines/price-integrity). */
+  price: {
+    mayChange: (conditions: string) => string;
+    finalAtStore: string;
+    stale: string;
+    promoEnded: string;
+    conditions: Record<"loyalty_level" | "login" | "coupon" | "payment_method" | "region" | "channel" | "quantity" | "time_window", string>;
+    sameProduct: (basis: string) => string;
+    differentProduct: (diffs: string) => string;
+    unconfirmedProduct: string;
+    conditionalPrice: string;
+    stalePrice: string;
+    fields: Record<string, string>;
+  };
   passport: {
     badge: string;
     activeTitle: string;

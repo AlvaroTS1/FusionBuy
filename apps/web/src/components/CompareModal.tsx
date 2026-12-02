@@ -6,6 +6,7 @@ import type { ResultProduct } from "@/lib/types";
 import { useDialogA11y } from "@/lib/use-dialog-a11y";
 import { useT } from "@/i18n/context";
 import type { Dictionary } from "@/i18n/dictionary-type";
+import { comparisonNotice, offerPriceNotice } from "@/lib/price-notice";
 
 interface Props {
   products: ResultProduct[];
@@ -73,6 +74,8 @@ export function CompareModal({ products, onClose, onRemove }: Props) {
   if (products.length === 0) return null;
 
   const keys = attributeKeys(products);
+  // Trava contra comparação falsa: diz se é (comprovadamente) o mesmo produto.
+  const identityNotice = comparisonNotice(dict, products);
   const prices = products.map(bestPrice);
   const minPrice = Math.min(...prices);
   const maxPrice = Math.max(...prices);
@@ -139,6 +142,14 @@ export function CompareModal({ products, onClose, onRemove }: Props) {
               </span>
             )}
           </div>
+          {identityNotice && (
+            <p
+              role="note"
+              className={`mt-3 rounded-xl px-3 py-2 text-xs leading-snug ${identityNotice.tone === "ok" ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300" : "bg-amber-500/12 text-amber-800 dark:text-amber-200"}`}
+            >
+              {identityNotice.tone === "ok" ? "✓" : "⚠"} {identityNotice.text} {dict.price.finalAtStore}
+            </p>
+          )}
         </div>
 
         {/* Cards flutuantes lado a lado */}
@@ -186,6 +197,10 @@ export function CompareModal({ products, onClose, onRemove }: Props) {
                   </div>
                 </div>
                 <div className="text-[11px] muted">{bestOffer(p)?.store ?? dict.compare.none}</div>
+                {(() => {
+                  const n = offerPriceNotice(dict, bestOffer(p));
+                  return n ? <div className="text-[10.5px] leading-snug muted">ⓘ {n}</div> : null;
+                })()}
 
                 {keys.length > 0 && (
                   <div className="flex flex-wrap gap-1.5">
