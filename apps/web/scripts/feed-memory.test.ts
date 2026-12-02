@@ -73,6 +73,18 @@ async function main() {
   globalThis.fetch = realFetch;
   check("0 novos, 0 alterados, 0 removidos", res2.ok && res2.added === 0 && res2.updated === 0 && res2.removed === 0 && res2.total === 3);
 
+  console.log("\n[4] Parada controlada por tempo (feed maior que uma rodada)");
+  const store2 = new InMemoryFeedStore();
+  await store2.applyDiff(MERCHANT.merchantKey, { added: [rec("9", 90)], updated: [], removedIds: [] });
+  globalThis.fetch = (async (url: string | URL) =>
+    String(url).includes("productdata.awin.com") ? new Response(gzipSync(Buffer.from(csv, "utf-8")), { status: 200 }) : new Response("", { status: 503 })) as typeof fetch;
+  const partial = await new FeedRegistry(store2).syncMerchant(MERCHANT, 0); // orçamento zero: para na 1ª linha
+  globalThis.fetch = realFetch;
+  const state = await store2.getMerchantState(MERCHANT.merchantKey);
+  check("devolve ok=false com mensagem 'parcial'", partial.ok === false && (partial.error ?? "").startsWith("parcial:"));
+  check("não remove nada numa rodada parcial (o 9 continua)", (await store2.getByMerchant(MERCHANT.merchantKey)).some((r) => r.externalId === "9"));
+  check("sem backoff: volta para a fila na próxima rodada", state?.nextRetryAt === null && state?.retryCount === 0 && state?.status === "error");
+
   console.log(`\nRESULTADO: ${passed} passaram, ${failed} falharam\n`);
   if (failed > 0) process.exit(1);
 }

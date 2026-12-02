@@ -23,6 +23,17 @@ import type { FeedMerchantConfig, FeedMerchantState, FeedProductRecord, FeedRow,
 const log = logger.child("feed-registry");
 const fx = new FxRateProvider();
 const BATCH_SIZE = 500; // upsert em lotes — nunca guarda o feed inteiro em memória
+/**
+ * Orçamento de tempo por merchant: a função tem teto de 300 s (plano Hobby).
+ * Feed grande demais para uma rodada (Dafiti, 01/12/2026) era derrubado no
+ * meio, sem registro. Agora para sozinho aos 250 s, grava o lote em andamento
+ * e registra até onde chegou; a próxima rodada pula o que já está igual.
+ */
+const TIME_BUDGET_MS = 250_000;
+const PROGRESS_EVERY_ROWS = 25_000;
+class TimeBudgetReached extends Error {
+  constructor() { super("orçamento de tempo atingido"); }
+}
 const SEEN = ""; // marca no Map de fingerprints: item já visto no feed atual (fingerprint nunca é vazia)
 
 export class FeedRegistry {
@@ -85,7 +96,7 @@ export class FeedRegistry {
    * com outro. Idempotente: `applyDiff` é upsert por externalId (nunca
    * duplica), rodar duas vezes com o mesmo feed produz o mesmo estado final.
    */
-  async syncMerchant(merchant: FeedMerchantConfig): Promise<FeedSyncResult> {
+  async syncMerchant(merchant: FeedMerchantConfig, timeBudgetMs = TIME_BUDGET_MS): Promise<FeedSyncResult> {
     const started = Date.now();
     const prevState = await this.store.getMerchantState(merchant.merchantKey);
     const prevRetryCount = prevState?.retryCount ?? 0;
@@ -107,6 +118,8 @@ export class FeedRegistry {
 
       let added = 0;
       let updated = 0;
+      let rowsRead = 0;
+      let budgetHit = false;
       let addedBatch: FeedProductRecord[] = [];
       let updatedBatch: FeedProductRecord[] = [];
 
@@ -121,6 +134,14 @@ export class FeedRegistry {
 
       const processRows = async (rows: FeedRow[]) => {
         for (const row of rows) {
+          rowsRead++;
+          if (rowsRead % PROGRESS_EVERY_ROWS === 0) {
+            log.info("feed progress", { merchant: merchant.merchantKey, rowsRead, added: added + addedBatch.length, updated: updated + updatedBatch.length, elapsedMs: Date.now() - started });
+          }
+          if (Date.now() - started >= timeBudgetMs) {
+            budgetHit = true;
+            throw new TimeBudgetReached();
+          }
           const rec = normalizeFeedRow(row, merchant, { usdBrlRate });
           if (!rec) continue;
           const prev = known.get(rec.externalId);
@@ -135,6 +156,20 @@ export class FeedRegistry {
       const dl = await downloadFeedStream(merchant.feedId, async (chunkText) => {
         await processRows(parser.push(chunkText));
       });
+      if (budgetHit) {
+        // Parada controlada: grava o que já foi lido e devolve o merchant para a
+        // fila SEM backoff (não é falha, é um feed maior que uma rodada).
+        // Remoções ficam para a rodada que ler o feed inteiro.
+        await flushBatch();
+        const durationMs = Date.now() - started;
+        const error = `parcial: ${rowsRead} linhas lidas em ${Math.round(durationMs / 1000)} s (${added} novos, ${updated} alterados); continua na próxima rodada`;
+        log.warn("feed partial", { merchant: merchant.merchantKey, rowsRead, added, updated, durationMs });
+        await this.store.upsertMerchantState({
+          ...this.idleState(merchant), status: "error", retryCount: prevRetryCount, nextRetryAt: null,
+          lastError: error, lastDurationMs: durationMs,
+        });
+        return { merchantKey: merchant.merchantKey, ok: false, added, updated, removed: 0, total: 0, durationMs, error };
+      }
       if (!dl.ok) {
         const error = dl.error ?? `HTTP ${dl.status}`;
         log.warn("feed download failed", { merchant: merchant.merchantKey, endpoint: redactFeedUrl(merchant.feedId), status: dl.status, error });
