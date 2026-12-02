@@ -15,6 +15,7 @@ import type { ProductQuery } from "@/engines/product-index/repository";
 import type { MarketplaceConnector } from "@/engines/connectors/connector";
 import { FxRateProvider } from "@/engines/connectors/currency";
 import { awinConfig } from "./config";
+import { feedConfig } from "@/engines/feed/config";
 import { AwinApiClient } from "./client";
 import { normalizeAwinFeed } from "./normalizer";
 import type { AwinHealth, AwinHealthState, AwinProgramme } from "./types";
@@ -97,6 +98,11 @@ export class AwinConnector implements MarketplaceConnector {
 
   async search(query: ProductQuery): Promise<Product[]> {
     if (!this.isConfigured()) return [];
+    // Com o Feed Engine ativo (AWIN_DATAFEED_API_KEY), o catálogo da Awin já é
+    // servido do banco pelo conector awin-feed. Baixar feeds pela Publisher API
+    // aqui só atrasava a busca: em 01/12/2026, com o token novo, todos os
+    // downloads voltavam 403/404 (~1,5 s por instância) e nenhum produto.
+    if (feedConfig.hasCredentials) return [];
     await this.ensureCatalog();
 
     const queryTokens = (query.keywords ?? []).flatMap((k) => canonicalTokens(k));

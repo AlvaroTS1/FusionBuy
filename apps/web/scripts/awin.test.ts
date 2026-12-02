@@ -161,6 +161,17 @@ async function run() {
   const byBrand = await conn.search({ keywords: [], brand: "Adidas" });
   check("respeita filtro de marca", byBrand.length === 1 && byBrand[0].brand.name === "Adidas");
 
+  console.log("\n[9b] AwinConnector — com o Feed Engine ativo, a busca não baixa feeds");
+  let downloadCalls = 0;
+  const httpCounting = mockHttp({ programmes: [programme(8, "Loja Y", ["y.example"])], feeds: { 8: JSON.stringify({ id: "y1", title: "Tênis Y", link: "https://y.example/1", price: "10 BRL" }) } });
+  const feedOnHttp = { ...httpCounting, getText: async (url: string, token: string) => { downloadCalls++; return httpCounting.getText(url, token); } };
+  process.env.AWIN_DATAFEED_API_KEY = "feed-key-teste";
+  const connWithFeed = new AwinConnector(new AwinApiClient(feedOnHttp as typeof httpCounting));
+  const resWithFeed = await connWithFeed.search({ keywords: ["tenis"] });
+  delete process.env.AWIN_DATAFEED_API_KEY;
+  check("retorna [] (catálogo vem do banco via awin-feed)", resWithFeed.length === 0);
+  check("nenhum download de feed durante a busca", downloadCalls === 0);
+
   console.log("\n[10] AwinConnector — health() real");
   const health = await conn.health();
   check("state = READY (programme joined + feed ativo)", health.state === "READY");
