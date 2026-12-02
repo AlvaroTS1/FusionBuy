@@ -102,6 +102,7 @@ const en: Dictionary = {
     finalAtStore: "Final price and shipping are confirmed on the store's site.",
     stale: "Price checked a while ago; it may have changed.",
     promoEnded: "This price's promotion has ended; check the current price at the store.",
+    convertedForeign: "Converted from a foreign currency, without shipping, import taxes or IOF — not the final price in Brazil.",
     conditions: { loyalty_level: "buyer level/membership", login: "signed-in account", coupon: "coupon", payment_method: "payment method", region: "region/ZIP", channel: "sales channel", quantity: "quantity", time_window: "limited-time promotion" },
     sameProduct: (b) => `Same product confirmed (${b}).`,
     differentProduct: (d) => `Heads up: these are not the same product — ${d}. Compare specs, not just price.`,

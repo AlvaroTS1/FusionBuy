@@ -102,6 +102,7 @@ const pt: Dictionary = {
     finalAtStore: "Preço final e frete são confirmados no site da loja.",
     stale: "Preço consultado há algum tempo; pode ter mudado.",
     promoEnded: "A promoção deste preço já terminou; confira o valor atual na loja.",
+    convertedForeign: "Preço convertido de moeda estrangeira, sem frete, impostos de importação e IOF — não é o preço final no Brasil.",
     conditions: { loyalty_level: "nível de comprador/Meli+", login: "conta logada", coupon: "cupom", payment_method: "forma de pagamento", region: "região/CEP", channel: "canal de venda", quantity: "quantidade", time_window: "promoção por tempo limitado" },
     sameProduct: (b) => `Mesmo produto confirmado (${b}).`,
     differentProduct: (d) => `Atenção: não são o mesmo produto — ${d}. Compare as especificações, não só o preço.`,

@@ -5,9 +5,12 @@
 import type { Offer, Product } from "@/engines/product-index/types";
 import { assessComparison, priceNoticeFor, type ComparisonAssessment } from "@/engines/price-integrity";
 import type { Dictionary } from "@/i18n/dictionary-type";
+import { isConvertedPrice } from "@/lib/relevance-ranking";
 
 /** Aviso curto sob o preço de uma oferta; null quando não há o que avisar. */
 export function offerPriceNotice(dict: Dictionary, offer: Offer | undefined, now = new Date()): string | null {
+  // Preço estrangeiro convertido nunca é apresentado como preço final brasileiro.
+  if (isConvertedPrice(offer)) return dict.price.convertedForeign;
   const n = priceNoticeFor(offer, now);
   if (n.freshness === "promotion_expired") return dict.price.promoEnded;
   if (n.freshness === "stale") return dict.price.stale;

@@ -103,6 +103,8 @@ export interface Dictionary {
     finalAtStore: string;
     stale: string;
     promoEnded: string;
+    /** Preço convertido de moeda estrangeira (eBay EUA): nunca é preço final no Brasil. */
+    convertedForeign: string;
     conditions: Record<"loyalty_level" | "login" | "coupon" | "payment_method" | "region" | "channel" | "quantity" | "time_window", string>;
     sameProduct: (basis: string) => string;
     differentProduct: (diffs: string) => string;
