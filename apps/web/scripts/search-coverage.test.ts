@@ -176,6 +176,12 @@ async function run() {
   check("relógio × 'Relógio Mondaine … Esportivo' → exato", bandOf("relógio esportivo", "Relógio Mondaine Masculino Preto Esportivo com Calendário Mondaine") === 4);
   check("marca na frente não é brinde ('Mondaine Relógio Esportivo')", bandOf("relógio esportivo", "Mondaine Relógio Esportivo Masculino Preto") >= 3);
 
+  console.log("\n[11] Termo colado à geração ('watch' × 'Watch8')");
+  const gw = (t: string) => bandOf("Galaxy Watch", t);
+  check("Galaxy Watch × 'Samsung Galaxy Watch8 Smartwatch' → exato", gw("Samsung Galaxy Watch8 Smartwatch 40mm BT, Galaxy AI") === 4);
+  check("combo 'Galaxy A57 + Galaxy Watch8' fica abaixo do relógio", gw("Galaxy A57 5G (128GB) - Cinza + Galaxy Watch8 BT 40mm - Grafite Combo") < gw("Samsung Galaxy Watch8 Smartwatch 40mm BT, Galaxy AI"));
+  check("'watch' não casa com 'watchband'", gw("Galaxy Watchband Pulseira Silicone") <= 2);
+
   console.log(`\nRESULTADO: ${passed} passaram, ${failed} falharam\n`);
   if (failed > 0) process.exit(1);
 }

@@ -192,7 +192,10 @@ export function assessRelevance(p: Product, q: QueryProfile): RelevanceAssessmen
   // Unidade escrita de outro jeito ('50"' × "50 polegadas", "4L" × "4 litros")
   // conta como presente quando a MEDIDA pedida está confirmada no anúncio.
   const measureConfirmed = Object.entries(q.identity.measures).some(([k, v]) => id.measures[k] === v);
-  const matched = q.tokens.filter((t) => titleTokens.has(t) || (measureConfirmed && UNIT_TOKENS.has(t)) || modelCodeIn(p.title, t));
+  // Termo colado à geração no título conta como presente: "watch" × "Watch8"
+  // (etapa 3, 02/12/2026 — sem isso os combos "Galaxy A57 + Watch8" passavam os relógios).
+  const glued = (t: string) => t.length >= 4 && /^[a-z]+$/.test(t) && [...titleTokens].some((w) => w.startsWith(t) && /^\d{1,3}$/.test(w.slice(t.length)));
+  const matched = q.tokens.filter((t) => titleTokens.has(t) || (measureConfirmed && UNIT_TOKENS.has(t)) || modelCodeIn(p.title, t) || glued(t));
   const coverage = q.tokens.length ? matched.length / q.tokens.length : 0;
   const conflicts: string[] = [];
 

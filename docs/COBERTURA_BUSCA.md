@@ -174,8 +174,17 @@ O terceiro ajuste, **Galaxy Watch, não funcionou em produção**. A consulta ch
 
 A correção está no commit 1d7f7f1 e **ainda não foi publicada**: quando o texto diz o tipo de aparelho (relógio, smartwatch, fone, tablet, notebook) e o fabricante da linha também faz esse tipo, o tipo escrito vence. Simulado com o texto reescrito e os títulos reais da captura final, o filtro mantém 48 dos 133 descartes, entre eles os relógios Galaxy Watch6, 8, 9 e Ultra2.
 
+## 11. Galaxy Watch publicado (merge af9a2fd) e ordem dos relógios
+
+Com 1d7f7f1 no ar (captura `fixtures/etapa3-galaxy-20261202-20261202.json`), o Galaxy Watch passou de 8 para 28 resultados: os relógios Galaxy Watch6/8, Fit3 e outros voltaram. A ordem, porém, continua errada: os 8 combos "Galaxy A57/S26+ + Watch" ficam em 1º a 8º e o primeiro relógio avulso aparece em 11º. O placar segue 28/34, com 4 vazias corretas, 100% com comissão e 0 duplicados.
+
+**Causa:** a faixa de relevância usa o texto original "Galaxy Watch". "Watch8" no título não casava com "watch", então combos e relógios empatavam na faixa 2 (só "galaxy" casava), e o combo vencia por começar com "Galaxy".
+
+**Correção (09418fc, na branch, não publicada):** um termo do pedido colado a um número de geração no título ("watch" × "Watch8") conta como presente. Com isso o relógio avulso fica na faixa 4 e o combo, por ser kit, na faixa 2. "watch" continua sem casar com "watchband". O rerank da captura de produção dá **29/34**, com 4 vazias corretas, 100% com comissão e 0 duplicados; tsc, lint e as 44 suítes passam.
+
 ## Commits
 
 - Publicados (merge 71ea713): e9a9c74 · 013ab6e · 75bd1fe · ac11708 · 0b8e9af · 1eff996 · 0759da0 · 50182e4 · 0fd4994 (teste antigo, separado) · 8cc2520 · 7eb6334 · 0fbeb51 · 3c942a0
 - Publicados (merge d5fab5f): 09f4386 · d503b17 · 8dde422 · a77b6c3 · 216f8a7
-- Na branch, aguardando autorização de deploy: 1d7f7f1
+- Publicados (merge af9a2fd): 1d7f7f1 · a0d395c
+- Na branch, aguardando autorização de deploy: 09418fc
