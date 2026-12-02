@@ -38,6 +38,10 @@ function run() {
   check("'galaxy watch' -> relogio (não celular)", detectCategory("galaxy watch")?.category === "relogio");
   check("'apple watch' -> relogio", detectCategory("apple watch")?.category === "relogio");
   check("'galaxy s24' continua celular", detectCategory("galaxy s24")?.category === "celular");
+  // Em produção a consulta chega reescrita: "Galaxy Watch" → "galaxy relógio".
+  check("'galaxy relogio' (reescrita) -> relogio", extractKnowledge("galaxy relógio").category === "relogio");
+  check("'notebook rtx 4060' continua hardware (NVIDIA não faz notebook)", detectCategory("notebook rtx 4060")?.category === "hardware");
+  check("'iphone 15 caixa lacrada' continua celular", detectCategory("iphone 15 caixa lacrada")?.category === "celular");
   {
     const watch = prod("gw", "Smartwatch Samsung Galaxy Watch6 Classic LTE 43mm", "Relógios");
     const combo = prod("gc", "Capa para Galaxy Watch 44mm", "Acessórios");

@@ -139,7 +139,7 @@ export const BRAND_MAKES: Record<string, Set<BroadCategory>> = {
   intel: new Set(["hardware"]),
   kingston: new Set(["hardware"]),
   corsair: new Set(["hardware", "periferico"]),
-  samsung: new Set(["celular", "tv", "hardware", "eletrodomestico", "monitor"]),
+  samsung: new Set(["celular", "tv", "hardware", "eletrodomestico", "monitor", "relogio", "audio", "notebook"]),
   apple: new Set(["celular", "notebook", "audio", "relogio"]),
   lg: new Set(["tv", "celular", "eletrodomestico", "monitor"]),
   motorola: new Set(["celular"]),
