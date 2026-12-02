@@ -49,9 +49,15 @@ export class GenericLinkProvider implements LinkProvider {
     return raw ? raw.split(",").map((d) => d.trim().toLowerCase()).filter(Boolean) : [];
   }
 
+  /** Comissão comprovada? Sem verifiedEnv no spec, não se aplica. */
+  private verified(): boolean {
+    return !this.spec.verifiedEnv || readEnv(this.spec.verifiedEnv).toLowerCase() === "true";
+  }
+
   private state(): LinkProviderState {
     if (!this.enabled()) return "DISABLED";
-    if (this.hasCredentials()) return "READY";
+    if (this.hasCredentials() && this.verified()) return "READY";
+    if (this.hasCredentials()) return "WAITING_APPROVAL"; // tem etiqueta, mas a atribuição não foi comprovada
     return this.spec.needsApproval ? "WAITING_APPROVAL" : "WAITING_CREDENTIALS";
   }
 
@@ -137,6 +143,7 @@ export class GenericLinkProvider implements LinkProvider {
       const u = new URL(url);
       const value = readEnv(build.idEnv);
       if (build.queryParam) u.searchParams.set(build.queryParam, value);
+      for (const extra of build.extraParams ?? []) u.searchParams.set(extra.param, readEnv(extra.env));
       return u.toString();
     }
 
