@@ -16,10 +16,10 @@ Em todas elas, a única fonte com dados é `awin-feed`. O conector `awin` devolv
 | PlayStation 5 | playstation, 5 (marca inferida: Sony) | 0 | (a) A marca inferida "Sony" ancorava o SQL e o feed não preenche a marca. "playstation" sozinho traz 2 consoles PS5. (b) Os consoles "… Slim Bundle" eram descartados como acessório por causa de "bundle" | 0759da0 (marca inferida não ancora), 013ab6e |
 | RTX 4060 / placa de vídeo RTX 4070 | rtx, 4060 / placa, video, rtx, 4070 | 0 | "geforce" e a marca inferida NVIDIA zeravam o bruto, enquanto "rtx" traz 41 (Inno3D RTX 5050/5060/5070). "placa de video" sem acento dava 0, contra 30 com acento. **RTX 4060 e 4070 não aparecem no catálogo**: continuarão vazias, e isso está correto (não trocamos por 5060) | e9a9c74 (variantes de acento), 0759da0 |
 | placa de vídeo RX 7600 | placa, video, rx, 7600 | 0 | Mesmo problema de acento. Nenhum RX 7600 encontrado no feed: **vazio correto** | e9a9c74 |
-| iPhone 15 / iPhone 15 128GB / iPhone 13 256GB azul / capa para iPhone 15 | iphone, 15… (marca: Apple) | 0 | Com marca Apple, o feed só tem iPhone 16 (iPlace/Taqi). Não encontrei iPhone 15 nem 13 em nenhuma variação de termo. **Precisa ser reconferido após o deploy**, já com a marca inferida fora do SQL. Nenhuma correção troca 15 por 16 | 0759da0; os dígitos de modelo continuam obrigatórios |
-| notebook Dell | notebook, dell | 0 | A marca está escrita na busca, então ancora o SQL. Sem Dell no feed, o vazio é correto, a reconferir após o deploy | — |
+| iPhone 15 / iPhone 15 128GB / iPhone 13 256GB azul / capa para iPhone 15 | iphone, 15… (marca: Apple) | 0 | A marca inferida Apple ancorava o SQL. **Confirmado após o deploy:** os iPhones 15 e 13 recondicionados estão no feed (seção 8) | 0759da0; os dígitos de modelo continuam obrigatórios |
+| notebook Dell | notebook, dell | 0 | Após o deploy: 1 resultado (Dell Inspiron 3520). A causa era a mesma cascata de termos e categoria | e9a9c74, 0759da0 |
 | Apple Watch | apple, watch | 0 | Os títulos usam "Relógio"/"Smartwatch". Foi adicionada a equivalência relógio ≡ watch. Não confirmei Apple Watch no feed | e9a9c74 |
-| Galaxy Watch | galaxy, watch | 327 → só combos | Só existem combos "celular + Watch", que agora saem da faixa principal por `isGiftOfOtherProduct`. Não encontrei relógio Galaxy avulso no feed | 1eff996 |
+| Galaxy Watch | galaxy, watch | 327 → só combos | Combos "celular + Watch" saem da faixa principal (1eff996). **Correção posterior (seção 8):** depois do deploy apareceram relógios Galaxy Watch avulsos no bruto, que eram descartados por categoria | 1eff996, a77b6c3 |
 | fone JBL Tune 520BT preto | jbl, tune, 520bt, preto | 1 descartado → 0 | O título real é "JBL Tune T520BTB", e o literal 520bt nunca casava com ele | 75bd1fe (`modelCodeIn`: tolera 1 letra antes e 1 depois) |
 | tênis Nike Revolution 7 masculino | … | 4 → Precision 7 | Revolution 7 não aparece no feed. O topo é outro modelo, que o critério do teste marca como erro. Nenhuma troca forçada | — |
 
@@ -107,20 +107,62 @@ O teste falhava desde o commit inicial a44f43b, ou seja, antes destas etapas. A 
 - tsc e lint estão limpos.
 - O preview local não renderiza a interface em modo dev, porque a CSP bloqueia o `unsafe-eval` do React Refresh. Esse problema já existia e não tem relação com estas mudanças. Por isso, a mudança de texto foi validada por tsc, lint e pelos testes de i18n e de banners.
 
-## 8. Pendente após autorização de deploy
+## 8. Resultado real após o deploy (merge 71ea713, 02/12/2026)
 
-Rodar o comando abaixo e depois comparar com o avaliador:
+A fixture `fixtures/etapa3-depois-20261202.json` foi capturada da produção logo após o deploy. Os critérios do avaliador também ficaram mais justos:
+- iPhone 15 **Pro/Plus/Max** deixou de contar como "iPhone 15";
+- "2 Jogos" no bundle do PS5 e "Cadarço" na descrição de um tênis deixaram de contar como acessório.
 
-```
-python scripts/search-quality/capture-fixtures.py https://fusionbuy.atssistemas.ia.br etapa3-depois
-npx tsx scripts/search-quality/eval.ts scripts/search-quality/fixtures/etapa3-depois-*.json
-```
+| Métrica (34 buscas) | Antes (c092b9a) | Produção após o deploy | + ajustes na branch (não publicados) |
+|---|---|---|---|
+| 1º resultado correto | 20 | 25 | **29** |
+| Vazias | 12 | **4** | 4 |
+| % com comissão no top 10 | 100% | 100% | 100% |
+| Duplicados no top 10 | 0 | 0 | 0 |
 
-Três pontos confirmados só pela captura real:
-- PS5, RTX (o 5060 não deve aparecer para a busca 4060), placa de vídeo e notebook para trabalho;
-- se iPhone 15 ou 13 existem com outra grafia;
-- a latência da primeira busca.
+**Recuperadas em produção:**
+
+| Busca | Resultados |
+|---|---|
+| iPhone 15 | 39 |
+| iPhone 15 128GB | 19 |
+| iPhone 13 256GB azul | 5 |
+| capa para iPhone 15 | 63 |
+| PlayStation 5 | 2 consoles |
+| notebook Dell | 1 (Inspiron 3520) |
+| notebook para trabalho até R$ 3.000 | 18 |
+| JBL Tune 520BT | T520BTB |
+
+O iPhone 15 e o 13 **estavam no catálogo**, nos anúncios recondicionados. Quem os escondia era a âncora de marca, não a falta de catálogo.
+
+**Erros encontrados na captura e corrigidos na branch:** todos de ordenação ou filtro, e todos sem trocar um produto por outro.
+1. **iPhone 15 Pro aparecia antes do iPhone 15 exato.** A camada semântica (FSKE) reordenava a lista inteira e atravessava as faixas de relevância. Ela passou a ordenar só dentro da faixa (09f4386). No mesmo caso, o teto de "usado" igualava a faixa do modelo exato à do Pro. Agora o modelo exato vence o desempate (d503b17).
+2. **"Mala de Viagem … Notebook" e "HD Notebook" vinham antes dos notebooks em "notebook para trabalho".** Agora o título que começa pelo produto pedido vence o desempate, e "trabalho" deixou de contar como termo exigido (d503b17).
+3. **Galaxy Watch era descartado.** O catálogo tem Watch6 Classic, Watch8 e Watch Ultra2, mas a linha "galaxy" classificava a busca como celular (`category_mismatch`). As linhas "galaxy watch", "apple watch", "galaxy tab" e "galaxy buds" agora vencem "galaxy" (a77b6c3). Pelo `--refilter`, a busca vai de 8 combos de celular para 48 relógios.
+
+**Vazias corretas, verificadas na produção:**
+
+| Busca | Verificação |
+|---|---|
+| RTX 4060 | o único bruto é um notebook (descartado). O feed tem RTX 5050/5060/5070, que não são o produto pedido |
+| RTX 4070 | o bruto tem só Quadro RTX 6000/PRO, descartados por intenção |
+| RX 7600 | 0 bruto |
+| Apple Watch | "apple" traz 180 itens: iPhones, iPads e acessórios ("Capa … para Apple Watch", "Película … Apple Watch SE"). Nenhum relógio |
+| Nike Revolution 7 | o feed tem Precision 7, que é outro modelo |
+
+## 9. Latência após o deploy
+
+A captura logo depois do deploy teve p50 de 5,5 s, com instâncias e banco frios. Medi de novo 3 rodadas de 8 buscas:
+
+| Situação | 1ª rodada (fria) | 2ª e 3ª rodadas (quentes) |
+|---|---|---|
+| Típica | 4–6 s | **2–2,5 s** |
+| Poucas linhas (RTX 4060) | 2,3 s | 0,8–1 s |
+| Pool cheio (1200 linhas, "tênis de corrida") | 6,1 s | 3,4–4 s |
+
+Com instâncias quentes não há regressão. O custo continua sendo a varredura `ILIKE`, e as recomendações da seção 5 (índice `pg_trgm` e configuração do Neon) continuam válidas.
 
 ## Commits
 
-e9a9c74 · 013ab6e · 75bd1fe · ac11708 · 0b8e9af · 1eff996 · 0759da0 · 50182e4 · 0fd4994 (teste antigo, separado) · 8cc2520 · 7eb6334 · 0fbeb51
+- Publicados (merge 71ea713): e9a9c74 · 013ab6e · 75bd1fe · ac11708 · 0b8e9af · 1eff996 · 0759da0 · 50182e4 · 0fd4994 (teste antigo, separado) · 8cc2520 · 7eb6334 · 0fbeb51 · 3c942a0
+- Na branch, aguardando autorização de deploy: 09f4386 · d503b17 · 8dde422 · a77b6c3
