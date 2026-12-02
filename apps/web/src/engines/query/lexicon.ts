@@ -64,10 +64,62 @@ export const RETRIEVAL_EQUIVALENTS: Record<string, string[]> = {
   "smart watch": SMARTWATCH,
   "relógio inteligente": SMARTWATCH,
   "relogio inteligente": SMARTWATCH,
+  // "Apple Watch" vira "relógio" no Intent Engine, mas o título diz "Watch".
+  relógio: ["relógio", "relogio", "watch"],
+  relogio: ["relógio", "relogio", "watch"],
 };
 
 export function retrievalEquivalents(term: string): string[] {
   return RETRIEVAL_EQUIVALENTS[term.trim().toLowerCase()] ?? [term];
+}
+
+/**
+ * Cobertura de Busca (03/12/2026). O `contains` do Postgres diferencia
+ * acento: "placa de video" voltava 0 linhas e "placa de vídeo" 30. Grafias
+ * do varejo para as palavras mais comuns; só amplia a recuperação.
+ */
+const ACCENTED: Record<string, string> = {
+  video: "vídeo", relogio: "relógio", oleo: "óleo", eletrica: "elétrica", eletrico: "elétrico",
+  tenis: "tênis", maquina: "máquina", cafe: "café", agua: "água", camera: "câmera", portatil: "portátil",
+  sofa: "sofá", colchao: "colchão", fogao: "fogão", memoria: "memória", audio: "áudio", lampada: "lâmpada",
+  escritorio: "escritório", bebe: "bebê", ceramica: "cerâmica", eletronico: "eletrônico",
+  reclinavel: "reclinável", bone: "boné", calcado: "calçado", calca: "calça", oculos: "óculos", sutia: "sutiã",
+};
+function deaccent(s: string): string {
+  return s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+}
+export function accentVariants(word: string): string[] {
+  const plain = deaccent(word);
+  const accented = ACCENTED[plain];
+  const out = new Set([word.toLowerCase(), plain]);
+  if (accented) out.add(accented);
+  return Array.from(out);
+}
+
+/**
+ * Palavras de USO, não de produto ("notebook para trabalho"). Não podem ser
+ * exigidas no título na recuperação: "trabalho" enchia o pool de mochilas
+ * ("Mochila Notebook Executiva Trabalho") e a busca ficava vazia. Continuam
+ * na consulta para o score. "gamer" e "escritório" ficam de fora: mudam o
+ * produto (cadeira gamer, cadeira de escritório).
+ */
+export const USE_ONLY_TERMS = new Set(["trabalho", "trabalhar", "estudo", "estudos", "estudar", "faculdade", "viagem", "viajar", "dia a dia"]);
+
+/** Palavras que não identificam o produto dentro de uma frase ("placa DE vídeo"). */
+const PHRASE_FILLER = new Set(["de", "do", "da", "dos", "das", "para", "pra", "com", "e", "o", "a", "em", "the", "for", "with"]);
+
+/**
+ * Palavras de uma frase de consulta para o AND da recuperação. A frase
+ * literal falhava com grafias reais: "intel core i5" × "Intel® Core™ i5",
+ * "tune 520bt" × "Tune T520BTB". Exigir cada palavra mantém a precisão
+ * (todas precisam estar no título) sem depender da frase exata.
+ */
+export function phraseWords(term: string): string[] {
+  return term
+    .toLowerCase()
+    .split(/[\s/]+/)
+    .map((w) => w.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}+]+$/gu, ""))
+    .filter((w) => w.length > 0 && !PHRASE_FILLER.has(deaccent(w)));
 }
 
 // Sinônimos de token (1 palavra) → forma canônica (que aparece no catálogo).

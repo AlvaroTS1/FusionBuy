@@ -14,7 +14,7 @@ import type { Product } from "@/engines/product-index/types";
 import type { ProductQuery } from "@/engines/product-index/repository";
 import { canonicalTokens, canonicalizeKeywords, overlap, tokenSet } from "@/engines/query/tokenizer";
 import { hasWord } from "@/engines/query/text-match";
-import { retrievalEquivalents } from "@/engines/query/lexicon";
+import { accentVariants, phraseWords, retrievalEquivalents, USE_ONLY_TERMS } from "@/engines/query/lexicon";
 import type { FeedMerchantState, FeedProductRecord } from "./types";
 import { fingerprint, type FingerprintFields } from "./importer";
 
@@ -80,6 +80,17 @@ export interface FeedProductStore {
   upsertMerchantState(state: FeedMerchantState): Promise<void>;
   allMerchantStates(): Promise<FeedMerchantState[]>;
   totalProductCount(): Promise<number>;
+}
+
+/** Abaixo disto a 1ª tentativa (ancorada na marca inferida) é considerada pobre. */
+const CASCADE_MIN_RESULTS = 10;
+
+/** A marca aparece nas palavras que o usuário escreveu? (então nunca é removida) */
+function brandWrittenInKeywords(query: ProductQuery): boolean {
+  if (!query.brand) return false;
+  const brandTokens = canonicalTokens(query.brand);
+  const kw = new Set((query.keywords ?? []).flatMap((k) => canonicalTokens(k)));
+  return brandTokens.length > 0 && brandTokens.every((t) => kw.has(t));
 }
 
 function matchesQuery(p: Product, query: ProductQuery): boolean {
@@ -286,7 +297,27 @@ export class PrismaFeedStore implements FeedProductStore {
    * ~36 mil para algumas centenas/milhares antes do corte, então um token
    * curto/comum não afoga mais o SEARCH_LIMIT com linhas de outras marcas.
    */
+  /**
+   * BUSCA EM CASCATA (Cobertura de Busca, 03/12/2026). A marca que o Intent
+   * Engine INFERE do modelo ("RTX 4060" → NVIDIA, "PlayStation 5" → Sony)
+   * ancorava a busca e zerava o pool: as lojas cadastram a marca como
+   * "Inno3D"/"PNY"/"PlayStation". Evidência em produção: "rtx" sem marca
+   * achava 41, "geforce" (marca NVIDIA) achava 0; "playstation" achava 2
+   * consoles PS5, "PlayStation 5" (marca Sony) achava 0.
+   * Regra: marca ESCRITA pelo usuário nunca é removida. Marca só inferida
+   * ancora a 1ª tentativa; se ela trouxer pouco, a 2ª roda sem âncora e
+   * SOMA ao resultado. Quem decide se o produto é o certo continua sendo a
+   * relevância (modelo, capacidade, voltagem…) — nada é trocado por outro.
+   */
   async search(query: ProductQuery): Promise<Product[]> {
+    const first = await this.searchOnce(query);
+    if (!query.brand || first.length >= CASCADE_MIN_RESULTS || brandWrittenInKeywords(query)) return first;
+    const second = await this.searchOnce({ ...query, brand: undefined, fskeBoostTerms: [] });
+    const seen = new Set(first.map((p) => p.id));
+    return [...first, ...second.filter((p) => !seen.has(p.id))];
+  }
+
+  private async searchOnce(query: ProductQuery): Promise<Product[]> {
     // RETRIEVAL_POOL, não "limite de resultados": é a recuperação interna,
     // sempre reordenada por relevância ANTES de Search Quality/Ranking (ver
     // score abaixo). Reconstrução do motor de busca — "air fryer" comprovava
@@ -328,12 +359,8 @@ export class PrismaFeedStore implements FeedProductStore {
             return kLower !== brandLower && !hasWord(brandLower, kLower) && !hasWord(kLower, brandLower);
           })
         : keywords;
-    const refineTerms = [...refineKeywords, ...boostTerms];
-    const fieldOr = (k: string) => [
-      ...retrievalEquivalents(k).map((e) => ({ title: { contains: e, mode: "insensitive" } })),
-      { brand: { contains: k, mode: "insensitive" } },
-      { category: { contains: k, mode: "insensitive" } },
-    ];
+    // Palavras de uso ("trabalho", "estudo") não identificam o produto — ver USE_ONLY_TERMS.
+    const refineTerms = [...refineKeywords, ...boostTerms].filter((k) => !USE_ONLY_TERMS.has(k.trim().toLowerCase()));
     // AND estrito ANCORADO NO TÍTULO (não brand/category): bug real de
     // produção — "mouse gamer"/"teclado mecânico"/"monitor gamer" traziam
     // produto genérico (mouse de escritório, teclado de membrana, monitor de
@@ -346,7 +373,28 @@ export class PrismaFeedStore implements FeedProductStore {
     // não perde recall, só deixa de deixar um rótulo de departamento
     // satisfazer sozinho uma combinação AND de alta precisão.
     // Equivalentes de varejo ("fritadeira sem óleo" ↔ "air fryer") — Qualidade de Busca 02/12/2026.
-    const fieldOrStrict = (k: string) => retrievalEquivalents(k).map((e) => ({ title: { contains: e, mode: "insensitive" } }));
+    // Cobertura de Busca (03/12/2026): frase sem equivalente vira AND de
+    // palavras (cada uma com variantes de acento) — "intel core i5" casa com
+    // "Intel® Core™ i5", "placa de video" com "Placa de Vídeo".
+    const titleHas = (w: string) => ({ OR: accentVariants(w).map((e) => ({ title: { contains: e, mode: "insensitive" } })) });
+    const fieldOrStrict = (k: string): any[] => {
+      const eq = retrievalEquivalents(k);
+      if (eq.length > 1) return eq.flatMap(accentVariants).map((e) => ({ title: { contains: e, mode: "insensitive" } }));
+      const words = phraseWords(k);
+      if (words.length === 0) return [{ title: { contains: k, mode: "insensitive" } }];
+      return [{ AND: words.map(titleHas) }];
+    };
+    const fieldOr = (k: string) => [
+      ...fieldOrStrict(k),
+      { brand: { contains: k, mode: "insensitive" } },
+      { category: { contains: k, mode: "insensitive" } },
+    ];
+    // Âncora de marca: campo marca OU título ("Notebook Dell…" com marca = loja).
+    // Marca curta ("lg", "hp") só no campo marca: "lg" é substring de "algodão".
+    const brandAnchor = (b: string) =>
+      b.trim().length >= 4
+        ? { OR: [{ brand: { contains: b, mode: "insensitive" } }, { title: { contains: b, mode: "insensitive" } }] }
+        : { brand: { contains: b, mode: "insensitive" } };
 
     const baseWhere: any = {};
     const activeKeys = await this.activeMerchantKeys();
@@ -366,7 +414,7 @@ export class PrismaFeedStore implements FeedProductStore {
     // pra combinar (1 termo isolado não tem "combinação" possível).
     const andConditions = refineTerms.map((k) => ({ OR: fieldOrStrict(k) }));
     const andWhere: any = { ...baseWhere };
-    if (query.brand) andWhere.AND = [{ brand: { contains: query.brand, mode: "insensitive" } }, ...andConditions];
+    if (query.brand) andWhere.AND = [brandAnchor(query.brand), ...andConditions];
     else if (andConditions.length > 1) andWhere.AND = andConditions;
     const shouldRunAnd = query.brand != null || andConditions.length > 1;
 
@@ -381,7 +429,7 @@ export class PrismaFeedStore implements FeedProductStore {
       if (query.brand || keywordOr.length > 0) {
         const orWhere: any = { ...baseWhere };
         if (query.brand) {
-          orWhere.AND = [{ brand: { contains: query.brand, mode: "insensitive" } }];
+          orWhere.AND = [brandAnchor(query.brand)];
           if (keywordOr.length > 0) orWhere.AND.push({ OR: keywordOr });
         } else {
           orWhere.OR = keywordOr;

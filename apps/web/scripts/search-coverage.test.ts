@@ -1,0 +1,137 @@
+/*
+ * Cobertura de Busca (03/12/2026) — recuperação em cascata sem perder precisão.
+ *
+ * Mini-catálogo com títulos REAIS vistos na produção em 03/12 (sondagem da
+ * API) e um Prisma falso que avalia o `where` (AND/OR/contains insensitive/
+ * faixa de preço) — prova a consulta SQL sem banco.
+ */
+process.env.DATABASE_URL = process.env.DATABASE_URL || "postgresql://u:p@localhost:5432/db";
+import { PrismaFeedStore } from "../src/engines/feed/store";
+import { accentVariants, phraseWords } from "../src/engines/query/lexicon";
+
+let passed = 0, failed = 0;
+const check = (n: string, c: boolean) => { if (c) { passed++; console.log(`  PASS · ${n}`); } else { failed++; console.log(`  FAIL · ${n}`); } };
+
+type Row = { id: string; merchantKey: string; merchantName: string; externalId: string; gtin: null; title: string; description: string; brand: string; category: string; priceBRL: number; imageUrl: string; deeplink: string; inStock: boolean };
+let seq = 0;
+const row = (title: string, brand: string, priceBRL: number, category = ""): Row => {
+  seq++;
+  return { id: `r${seq}`, merchantKey: "m", merchantName: "Loja", externalId: `e${seq}`, gtin: null, title, description: "", brand, category, priceBRL, imageUrl: "", deeplink: "https://x", inStock: true };
+};
+
+const CATALOG: Row[] = [
+  row("Console Playstation 5 Sony CFI-2014 Slim Bundle 1 Com Leitor Mídia SSD", "PlayStation", 3999),
+  row("Placa de vídeo - Inno3D GeForce RTX 5060 (8GB / PCI-E) - Twin X2 Dual Slot", "Inno3D", 3058.81),
+  row("Placa de vídeo - Inno3D GeForce RTX 5050 (8GB / PCI-E) - Twin X2 OC", "Inno3D", 2541.16),
+  row("Fone de Ouvido / Headphones JBL Tune T520BTB Bluetooth Pure Bass com Microfone", "JBL", 300.99),
+  row("Notebook Asus VivoBook 15, 13ªGer, Intel® Core™ i5, 8GB, 512GB SSD, W11 Home", "ASUS", 2899),
+  row("Notebook Acer Aspire i5 A515-57-55B8 - Tela 15.6\", Intel Core i5-12450H", "Acer", 2979),
+  row("Mochila Notebook Executiva Moderna Universitária Trabalho Escola", "Generic", 120),
+  row("Mochila De Costas Executiva Escolar Faculdade Trabalho Notebook", "Generic", 99),
+  row("iPhone 16 Apple Preto, 128 GB", "Apple", 8735.9),
+  row("Tênis Nike Air Max 90", "Nike", 799),
+];
+
+function matchCond(r: Row, c: any): boolean {
+  if (!c || typeof c !== "object") return true;
+  for (const [k, v] of Object.entries<any>(c)) {
+    if (k === "AND") { if (!(v as any[]).every((x) => matchCond(r, x))) return false; continue; }
+    if (k === "OR") { if (!(v as any[]).some((x) => matchCond(r, x))) return false; continue; }
+    const val = (r as any)[k];
+    if (v && typeof v === "object") {
+      if ("contains" in v && !String(val).toLowerCase().includes(String(v.contains).toLowerCase())) return false;
+      if ("in" in v && !v.in.includes(val)) return false;
+      if ("lte" in v && !(val <= v.lte)) return false;
+      if ("gte" in v && !(val >= v.gte)) return false;
+    }
+  }
+  return true;
+}
+
+function storeWith(rows: Row[]) {
+  const store: any = new PrismaFeedStore();
+  const calls: any[] = [];
+  store.activeMerchantKeys = async () => null;
+  store.prisma = { feedProduct: { findMany: async ({ where, take }: any) => { calls.push(where); return rows.filter((r) => matchCond(r, where)).slice(0, take); } } };
+  return { store, calls };
+}
+const titles = (ps: any[]) => ps.map((p) => p.title);
+
+async function run() {
+  console.log("\n[1] Léxico");
+  check("acento: 'video' gera 'vídeo'", accentVariants("video").includes("vídeo"));
+  check("acento: 'vídeo' gera 'video'", accentVariants("vídeo").includes("video"));
+  check("frase vira palavras sem preposição", JSON.stringify(phraseWords("placa de vídeo")) === '["placa","vídeo"]');
+  check("frase com marca registrada", JSON.stringify(phraseWords("Intel® Core™ i5")) === '["intel","core","i5"]');
+
+  console.log("\n[2] Marca inferida não zera a busca (cascata)");
+  {
+    const { store, calls } = storeWith(CATALOG);
+    const r = await store.search({ keywords: ["PlayStation 5", "console"], brand: "Sony" });
+    check("PlayStation 5 (marca Sony inferida) acha o console", titles(r).some((t) => t.startsWith("Console Playstation 5")));
+    check("1ª tentativa é ancorada na marca", JSON.stringify(calls[0]).includes("Sony"));
+  }
+  {
+    const { store } = storeWith(CATALOG);
+    const r = await store.search({ keywords: ["rtx"], brand: "NVIDIA" });
+    check("rtx (marca NVIDIA inferida) acha placas Inno3D", titles(r).filter((t) => t.includes("RTX")).length === 2);
+  }
+  {
+    const { store, calls } = storeWith(CATALOG);
+    const r = await store.search({ keywords: ["notebook", "Dell"], brand: "Dell" });
+    check("marca ESCRITA (Dell) nunca é removida: sem Dell → vazio", r.length === 0);
+    check("marca escrita não dispara a 2ª tentativa sem marca", calls.every((w: any) => JSON.stringify(w).includes("Dell")));
+  }
+  {
+    const { store } = storeWith([row("Notebook Dell Inspiron 15 i5 8GB", "Kabum", 3500)]);
+    const r = await store.search({ keywords: ["notebook", "Dell"], brand: "Dell" });
+    check("marca no título (campo marca = loja) é encontrada", r.length === 1);
+  }
+  {
+    const { store } = storeWith([row("Camiseta Algodão Básica", "Hering", 50), row("Monitor LG 24 IPS", "LG", 900)]);
+    const r = await store.search({ keywords: ["monitor"], brand: "LG" });
+    check("marca curta (LG) não casa 'algodão' pelo título", titles(r).length === 1 && titles(r)[0].startsWith("Monitor LG"));
+  }
+
+  console.log("\n[3] Frase e acento no SQL");
+  {
+    const { store } = storeWith(CATALOG);
+    const r = await store.search({ keywords: ["placa de video"] });
+    check("'placa de video' (sem acento) acha 'Placa de vídeo'", titles(r).filter((t) => t.startsWith("Placa de vídeo")).length === 2);
+  }
+  {
+    const { store } = storeWith(CATALOG);
+    const r = await store.search({ keywords: ["notebook", "intel core i5"] });
+    check("'intel core i5' acha 'Intel® Core™ i5'", titles(r).some((t) => t.includes("VivoBook")));
+  }
+  {
+    const { store } = storeWith(CATALOG);
+    const r = await store.search({ keywords: ["fone", "Tune 520BT", "preto"], brand: "JBL" });
+    check("'Tune 520BT' acha 'Tune T520BTB'", titles(r).some((t) => t.includes("T520BTB")));
+  }
+
+  console.log("\n[4] Orçamento e uso");
+  {
+    const { store } = storeWith(CATALOG);
+    const r = await store.search({ keywords: ["notebook", "trabalho"], priceMax: 3000 });
+    check("'notebook para trabalho até 3000' traz notebooks reais", titles(r).filter((t) => t.startsWith("Notebook")).length === 2);
+    check("orçamento continua filtro de preço (nada acima de 3000)", r.every((p: any) => p.offers[0].priceBRL <= 3000));
+  }
+
+  console.log("\n[5] Precisão preservada");
+  {
+    const { store } = storeWith(CATALOG);
+    const r = await store.search({ keywords: ["iPhone 15"], brand: "Apple" });
+    check("iPhone 15 não 'vira' iPhone 16 (sem iPhone 15 no catálogo → vazio)", r.length === 0);
+    const { store: s2 } = storeWith(CATALOG);
+    const r2 = await s2.search({ keywords: ["PlayStation 5", "console"], brand: "Sony" });
+    check("cascada sem marca não traz placa de vídeo nem notebook para PS5", r2.every((p: any) => /playstation/i.test(p.title)));
+    const { store: s3 } = storeWith(CATALOG);
+    const r3 = await s3.search({ keywords: ["intel core i5"] });
+    check("frase única (sem AND) também casa por palavras no OR", titles(r3).some((t) => t.includes("VivoBook")));
+  }
+
+  console.log(`\nRESULTADO: ${passed} passaram, ${failed} falharam\n`);
+  if (failed > 0) process.exit(1);
+}
+run();
