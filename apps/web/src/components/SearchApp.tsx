@@ -18,6 +18,7 @@ import { ContinueWhereYouLeftOff } from "./ContinueWhereYouLeftOff";
 import { SaveHistoryPrompt } from "./SaveHistoryPrompt";
 import { AmazonSearchBanner } from "./AmazonSearchBanner";
 import { AliExpressSearchBanner } from "./AliExpressSearchBanner";
+import { MercadoLivreSearchBanner } from "./MercadoLivreSearchBanner";
 import { AdvisorCards } from "./AdvisorCards";
 import { DiscoveryPanel } from "./DiscoveryPanel";
 import { CommandDeck } from "./CommandDeck";
@@ -963,6 +964,11 @@ export function SearchApp() {
                       onToggleCompare={toggleCompare}
                     />
                   ))}
+                </div>
+              )}
+              {data.mercadolivreSearch && (
+                <div className="mt-6">
+                  <MercadoLivreSearchBanner match={data.mercadolivreSearch} />
                 </div>
               )}
               {data.aliexpressSearch && (
