@@ -181,6 +181,10 @@ async function run() {
   check("Galaxy Watch × 'Samsung Galaxy Watch8 Smartwatch' → exato", gw("Samsung Galaxy Watch8 Smartwatch 40mm BT, Galaxy AI") === 4);
   check("combo 'Galaxy A57 + Galaxy Watch8' fica abaixo do relógio", gw("Galaxy A57 5G (128GB) - Cinza + Galaxy Watch8 BT 40mm - Grafite Combo") < gw("Samsung Galaxy Watch8 Smartwatch 40mm BT, Galaxy AI"));
   check("'watch' não casa com 'watchband'", gw("Galaxy Watchband Pulseira Silicone") <= 2);
+  // Produção reescreve "Galaxy Watch" como "galaxy relógio" antes da faixa.
+  const gr = (t: string) => bandOf("galaxy relógio", t);
+  check("consulta reescrita 'galaxy relógio' × 'Galaxy Watch8 Smartwatch' → exato", gr("Samsung Galaxy Watch8 Smartwatch 40mm BT, Galaxy AI") === 4);
+  check("consulta reescrita: combo fica abaixo do relógio", gr("Galaxy A57 5G (128GB) - Cinza + Galaxy Watch8 BT 40mm - Grafite Combo") < gr("Samsung Galaxy Watch8 Smartwatch 40mm BT, Galaxy AI"));
 
   console.log(`\nRESULTADO: ${passed} passaram, ${failed} falharam\n`);
   if (failed > 0) process.exit(1);

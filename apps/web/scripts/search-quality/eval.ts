@@ -26,7 +26,7 @@ import { extractKnowledge } from "../../src/engines/product-knowledge";
 
 export interface Case { q: string; group: string; must: string; mustAlso?: string; mustNot?: string }
 interface Discarded { id: string; title: string; reason: string }
-interface FixtureCase { ms: number; error: string | null; keywords: string[] | null; brand: string | null; results: Product[]; discarded?: Discarded[] }
+interface FixtureCase { ms: number; error: string | null; effectiveQuery?: string | null; keywords: string[] | null; brand: string | null; results: Product[]; discarded?: Discarded[] }
 
 /**
  * --refilter (Cobertura de Busca, 02/12/2026): candidatos = resultados +
@@ -84,16 +84,18 @@ export function evaluate(fixture: { cases: Record<string, FixtureCase> }, rerank
     const f = fixture.cases[c.q];
     let list: Product[] = f?.results ?? [];
     let rerankMs = 0;
+    // Texto que a produção usa depois da reescrita ("Galaxy Watch" → "galaxy relógio").
+    const text = f?.effectiveQuery || c.q;
     if (refilter) {
       const t0 = performance.now();
       const med = median(list.map((p) => p.offers[0]?.priceBRL ?? 0).filter((x) => x > 0));
       const pool = [...list, ...(f?.discarded ?? []).map((d) => fromDiscarded(d, med))]
         .map((p) => ({ ...p, offers: p.offers.filter((o) => isSearchableInMarket(o.connector)) }))
         .filter((p) => p.offers.length > 0);
-      const know = extractKnowledge(c.q);
-      const { kept } = validateResults({ category: know.category, brand: know.brand, text: stripBudget(c.q) }, pool);
+      const know = extractKnowledge(text);
+      const { kept } = validateResults({ category: know.category, brand: know.brand, text: stripBudget(text) }, pool);
       const kw = dropBudgetKeywords(f?.keywords ?? [], c.q);
-      list = orderAndFilterSearchResults(kept, { text: c.q, brand: f?.brand ?? null, requiredTerms: kw }).results.map((r) => r.product);
+      list = orderAndFilterSearchResults(kept, { text, brand: f?.brand ?? null, requiredTerms: kw }).results.map((r) => r.product);
       rerankMs = performance.now() - t0;
     } else if (rerank) {
       const t0 = performance.now();
@@ -101,7 +103,7 @@ export function evaluate(fixture: { cases: Record<string, FixtureCase> }, rerank
         .map((p) => ({ ...p, offers: p.offers.filter((o) => isSearchableInMarket(o.connector)) }))
         .filter((p) => p.offers.length > 0);
       const kw = dropBudgetKeywords(f?.keywords ?? [], c.q);
-      list = orderAndFilterSearchResults(candidates, { text: c.q, brand: f?.brand ?? null, requiredTerms: kw }).results.map((r) => r.product);
+      list = orderAndFilterSearchResults(candidates, { text, brand: f?.brand ?? null, requiredTerms: kw }).results.map((r) => r.product);
       rerankMs = performance.now() - t0;
     }
     const top = list.slice(0, 10);
