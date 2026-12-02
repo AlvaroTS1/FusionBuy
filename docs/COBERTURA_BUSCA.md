@@ -162,7 +162,20 @@ A captura logo depois do deploy teve p50 de 5,5 s, com instâncias e banco frios
 
 Com instâncias quentes não há regressão. O custo continua sendo a varredura `ILIKE`, e as recomendações da seção 5 (índice `pg_trgm` e configuração do Neon) continuam válidas.
 
+## 10. Ajustes publicados (merge d5fab5f) e captura final
+
+A captura `fixtures/etapa3-final-20261202.json` foi feita na produção em d5fab5f e confirma dois dos três ajustes no ar:
+- iPhone 15 128GB agora mostra primeiro "iPhone 15 128GB Azul", não o Pro;
+- notebook para trabalho agora mostra primeiro um Notebook Positivo, não a mala de viagem.
+
+O resultado: 28/34 corretas, 4 vazias corretas, 100% com comissão e 0 duplicados.
+
+O terceiro ajuste, **Galaxy Watch, não funcionou em produção**. A consulta chega ao filtro reescrita como "galaxy relógio" (`effectiveQuery`), então a frase "galaxy watch" some e a linha "galaxy" volta a classificar a busca como celular. A captura offline usava o texto original, e por isso não detectou o problema.
+
+A correção está no commit 1d7f7f1 e **ainda não foi publicada**: quando o texto diz o tipo de aparelho (relógio, smartwatch, fone, tablet, notebook) e o fabricante da linha também faz esse tipo, o tipo escrito vence. Simulado com o texto reescrito e os títulos reais da captura final, o filtro mantém 48 dos 133 descartes, entre eles os relógios Galaxy Watch6, 8, 9 e Ultra2.
+
 ## Commits
 
 - Publicados (merge 71ea713): e9a9c74 · 013ab6e · 75bd1fe · ac11708 · 0b8e9af · 1eff996 · 0759da0 · 50182e4 · 0fd4994 (teste antigo, separado) · 8cc2520 · 7eb6334 · 0fbeb51 · 3c942a0
-- Na branch, aguardando autorização de deploy: 09f4386 · d503b17 · 8dde422 · a77b6c3
+- Publicados (merge d5fab5f): 09f4386 · d503b17 · 8dde422 · a77b6c3 · 216f8a7
+- Na branch, aguardando autorização de deploy: 1d7f7f1
