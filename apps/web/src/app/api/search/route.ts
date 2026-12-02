@@ -7,6 +7,7 @@ import { resolvePurchaseUrls } from "@/services/purchase-link-service";
 import { excludeInconsistent } from "@/engines/shopping-intelligence/consistency-detector";
 import { amazonSearchProvider } from "@/engines/connectors/amazon-search";
 import { matchAliExpressSearch } from "@/engines/connectors/aliexpress-search";
+import { matchMercadoLivreSearch } from "@/engines/connectors/mercadolivre-search";
 import { translateToCanonicalQuery } from "@/i18n/search/translate";
 import { ruleAdvisor } from "@/engines/advisor";
 import { rateLimit, tooManyRequests } from "@/lib/rate-limit";
@@ -78,6 +79,9 @@ export async function POST(req: Request) {
     // AliExpress (Awin 18879): atalho de busca com deeplink rastreado — feeds
     // em inglês não são importados (ver aliexpress-search/index.ts).
     const aliexpressSearch = matchAliExpressSearch(result.effectiveQuery || body.text.trim());
+    // Mercado Livre: atalho para a busca pública; afiliado só se comprovado
+    // (ver mercadolivre-search/index.ts). Nunca usa a API de desenvolvedor.
+    const mercadolivreSearch = await matchMercadoLivreSearch(result.effectiveQuery || body.text.trim()).catch(() => null);
 
     // Fusion Buy Advisor (plano gratuito): 100% determinístico, síncrono,
     // zero IA, zero chamada extra — só lê intent+resultados já prontos.
@@ -104,6 +108,8 @@ export async function POST(req: Request) {
       amazonSearch,
       // AliExpress — atalho de busca (importado), nunca um produto (aditivo).
       aliexpressSearch,
+      // Mercado Livre — atalho de busca, nunca um produto (aditivo).
+      mercadolivreSearch,
       // Fusion Buy Advisor — recomendações/checklist determinísticos (aditivo).
       advisor,
       // Fusion Discovery Experience (FSKE) — painel de refinamento guiado.

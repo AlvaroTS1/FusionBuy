@@ -33,7 +33,15 @@ export interface LinkProviderSpec {
     queryParam?: string; // apenas query-param
     idEnv: string;
     secondaryEnv?: string;
+    /** query-param: parâmetros adicionais (ex.: matt_tool do Mercado Livre). */
+    extraParams?: Array<{ param: string; env: string }>;
   };
+  /**
+   * Só gera link de afiliado quando esta variável vale exatamente "true":
+   * marca que a atribuição de comissão foi COMPROVADA (venda de teste no
+   * painel do programa). Sem ela, o link sai sem parâmetros e affiliate=false.
+   */
+  verifiedEnv?: string;
   docs?: string;
   notes?: string;
 }
@@ -41,12 +49,13 @@ export interface LinkProviderSpec {
 export const LINK_PROVIDER_CATALOG: LinkProviderSpec[] = [
   // ---------------- Marketplaces (query-param na própria URL) ----------------
   {
-    id: "mercadolivre", label: "Mercado Livre", kind: "marketplace", strategy: "query-param", needsApproval: false,
+    id: "mercadolivre", label: "Mercado Livre", kind: "marketplace", strategy: "query-param", needsApproval: true,
     domainMatch: { mode: "fixed", domains: ["mercadolivre.", "mercadolibre."] },
-    credentials: ["MELI_LINK_AFFILIATE_TAG"],
-    build: { queryParam: "matt_word", idEnv: "MELI_LINK_AFFILIATE_TAG" },
-    docs: "https://developers.mercadolivre.com.br",
-    notes: "Programa de afiliados do Mercado Livre; parâmetro ilustrativo.",
+    credentials: ["MELI_LINK_AFFILIATE_TAG", "MELI_LINK_AFFILIATE_TOOL"],
+    build: { queryParam: "matt_word", idEnv: "MELI_LINK_AFFILIATE_TAG", extraParams: [{ param: "matt_tool", env: "MELI_LINK_AFFILIATE_TOOL" }] },
+    verifiedEnv: "MELI_AFFILIATE_VERIFIED",
+    docs: "https://www.mercadolivre.com.br/l/afiliados-home",
+    notes: "Programa de Afiliados e Criadores do ML. NÃO há API oficial de link de afiliado: o formato (matt_word + matt_tool) vem de links gerados no painel. Fica inerte até MELI_AFFILIATE_VERIFIED=true, que só deve ser criada depois de uma venda de teste aparecer no painel (docs/INTEGRACAO_AFILIADOS_MERCADO_LIVRE.md).",
   },
   {
     id: "amazon", label: "Amazon", kind: "marketplace", strategy: "query-param", needsApproval: true,

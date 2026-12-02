@@ -1,4 +1,5 @@
 import type { AliExpressSearchMatch } from "@/engines/connectors/aliexpress-search";
+import type { MercadoLivreSearchMatch } from "@/engines/connectors/mercadolivre-search";
 // Tipos que a UI consome (espelham a resposta das APIs).
 import type { Product } from "@/engines/product-index/types";
 import type { PurchaseIntent } from "@/engines/intent/types";
@@ -38,6 +39,7 @@ export interface SearchResponse {
   // Amazon Search Provider — ação comercial paralela, nunca um produto.
   amazonSearch?: AmazonSearchMatch | null;
   aliexpressSearch?: AliExpressSearchMatch | null;
+  mercadolivreSearch?: MercadoLivreSearchMatch | null;
   // Fusion Buy Advisor (plano gratuito) — cartões/checklist determinísticos.
   advisor?: RuleAdvisorResult | null;
   // Fusion Discovery Experience (FSKE) — painel de refinamento guiado (marca

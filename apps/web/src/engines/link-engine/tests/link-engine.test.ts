@@ -164,19 +164,27 @@ async function run() {
   const meliSpec = specById("mercadolivre")!;
   delete process.env.MELI_LINK_AFFILIATE_TAG;
   const meliProvider = new GenericLinkProvider(meliSpec);
-  check("estado = WAITING_CREDENTIALS sem env", meliProvider.health().state === "WAITING_CREDENTIALS");
+  check("estado = WAITING_APPROVAL sem env (programa exige aprovação)", meliProvider.health().state === "WAITING_APPROVAL");
   const meliResolved = await meliProvider.resolve("https://www.mercadolivre.com.br/produto/1");
   check("sem credencial -> fallback (nunca bloqueia)", meliResolved.status === "fallback" && meliResolved.affiliate === false);
 
   console.log("\n[15] GenericLinkProvider — COM credencial (query-param) gera URL correta");
   process.env.MELI_LINK_AFFILIATE_TAG = "fusiontag123";
+  process.env.MELI_LINK_AFFILIATE_TOOL = "12345678";
+  const meliUnverified = new GenericLinkProvider(meliSpec);
+  check("com etiqueta mas SEM comissão comprovada -> WAITING_APPROVAL", meliUnverified.health().state === "WAITING_APPROVAL");
+  const meliNo = await meliUnverified.resolve("https://www.mercadolivre.com.br/produto/1");
+  check("sem comprovação -> link original, affiliate=false, sem matt_word", meliNo.affiliate === false && !meliNo.resolvedUrl.includes("matt_word"));
+  process.env.MELI_AFFILIATE_VERIFIED = "true";
   const meliReady = new GenericLinkProvider(meliSpec);
-  check("estado = READY com env", meliReady.health().state === "READY");
+  check("estado = READY com etiqueta + comprovação", meliReady.health().state === "READY");
   const meliOk = await meliReady.resolve("https://www.mercadolivre.com.br/produto/1");
   check("resolved com afiliado", meliOk.status === "resolved" && meliOk.affiliate === true);
-  check("parâmetro matt_word anexado", meliOk.resolvedUrl.includes("matt_word=fusiontag123"));
+  check("parâmetros matt_word e matt_tool anexados", meliOk.resolvedUrl.includes("matt_word=fusiontag123") && meliOk.resolvedUrl.includes("matt_tool=12345678"));
   check("domínio do produto preservado (query-param, não redirect)", meliOk.resolvedUrl.startsWith("https://www.mercadolivre.com.br/produto/1"));
   delete process.env.MELI_LINK_AFFILIATE_TAG;
+  delete process.env.MELI_LINK_AFFILIATE_TOOL;
+  delete process.env.MELI_AFFILIATE_VERIFIED;
 
   console.log("\n[16] GenericLinkProvider — redirect-wrap (Awin) exige domínio configurado via env");
   const awinSpec = specById("awin")!;

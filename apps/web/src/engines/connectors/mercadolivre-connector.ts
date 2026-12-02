@@ -43,7 +43,21 @@ export class MercadoLivreConnector extends ExternalConnector {
     );
   }
 
+  /**
+   * Desligado por padrão (02/12/2026). Os Termos do Programa de Desenvolvedores
+   * do Mercado Livre (cl. 2 e 5.2) vedam usar a API em serviço que concorra com
+   * o ML e combinar o conteúdo dele com o de terceiros — exatamente o que um
+   * comparador multiloja faz. Só volta a buscar com autorização EXPRESSA do ML,
+   * registrada em MELI_API_COMPARATOR_AUTHORIZED=true (ver
+   * docs/INTEGRACAO_AFILIADOS_MERCADO_LIVRE.md). Além disso, /sites/MLB/search?q=
+   * não é mais um recurso documentado (403 em toda busca).
+   */
+  static comparatorUseAuthorized(): boolean {
+    return (process.env.MELI_API_COMPARATOR_AUTHORIZED ?? "").trim().toLowerCase() === "true";
+  }
+
   isConfigured(): boolean {
+    if (!MercadoLivreConnector.comparatorUseAuthorized()) return false;
     return Boolean(
       config.connectors.meliClientId && config.connectors.meliClientSecret && config.connectors.meliRefreshToken,
     );

@@ -3,6 +3,7 @@
  * Produtos, Ofertas, Categorias, Marcas, Imagens.
  * Um Produto e o item de catalogo; as Ofertas sao por loja (preco/entrega/estoque).
  */
+import type { PriceQuote } from "@/engines/price-integrity/types";
 
 export interface Brand {
   id: string;
@@ -26,6 +27,12 @@ export interface Offer {
   inStock: boolean;
   freeShipping: boolean;
   installments?: string | null; // ex.: "12x de R$41,58"
+  /**
+   * Procedência do preço (fonte, horário, condições). Opcional: conectores
+   * que não sabem informar deixam ausente — nunca inventamos horário nem
+   * condição. Ver engines/price-integrity.
+   */
+  priceQuote?: PriceQuote;
 }
 
 export interface Product {
