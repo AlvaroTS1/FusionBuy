@@ -10,7 +10,8 @@
 import { join } from "path";
 import { readFileSync } from "fs";
 import type { Offer, Product } from "../src/engines/product-index/types";
-import { assessRelevance, buildQueryProfile, dropBudgetKeywords } from "../src/lib/relevance-ranking";
+import { assessRelevance, buildQueryProfile, dropBudgetKeywords, stripBudget } from "../src/lib/relevance-ranking";
+import { validateResults } from "../src/engines/search-quality";
 import { orderAndFilterSearchResults, shouldShowShortcutsFirst } from "../src/lib/search-ordering";
 import { mergeByGtin } from "../src/lib/result-diversity";
 import { offerPriceNotice } from "../src/lib/price-notice";
@@ -89,6 +90,15 @@ check("oferta Awin sem aviso de conversão", offerPriceNotice(pt, prod("x").offe
 check("orçamento 'até R$ 3.000' não vira palavra-chave", JSON.stringify(dropBudgetKeywords(["notebook", "trabalho", "000"], "notebook para trabalho até R$ 3.000")) === '["notebook","trabalho"]');
 check("orçamento 'até R$ 500' não vira palavra-chave", !dropBudgetKeywords(["tênis", "corrida", "500"], "tênis de corrida até R$ 500").includes("500"));
 check("número do produto fica (iPhone 15)", dropBudgetKeywords(["iPhone", "15"], "iPhone 15").includes("15"));
+{
+  // Bug de produção (02/12, pós-deploy): o filtro de qualidade recebia o texto
+  // com "até R$ 500" e exigia "500" no título — "tênis de corrida até R$ 500"
+  // ficava vazio. O discovery passa stripBudget(texto) para o filtro.
+  const shoes = [prod("Tênis De Corrida Mizuno Virtue 2 Feminino"), prod("Tênis Adidas Duramo SL2 Running Branco")];
+  const text = "tênis de corrida até R$ 500";
+  check("orçamento não vira token exigido no filtro de qualidade", validateResults({ category: null, brand: null, text: stripBudget(text) }, shoes).kept.length === 2);
+  check("stripBudget remove 'até R$ 500'", !stripBudget(text).includes("500"));
+}
 check("fritadeira sem óleo ≡ air fryer (tokens)", canonicalTokens("Fritadeira Elétrica Sem Óleo Mondial").includes("fryer"));
 check("relógio inteligente ≡ smartwatch (tokens)", canonicalTokens("relógio inteligente").includes("smartwatch"));
 check("recuperação: air fryer também busca 'fritadeira sem óleo'", retrievalEquivalents("air fryer").includes("fritadeira sem óleo"));

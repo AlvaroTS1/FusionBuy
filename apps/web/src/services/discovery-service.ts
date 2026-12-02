@@ -244,7 +244,7 @@ export class DiscoveryService {
     // 4) SEARCH QUALITY (Objetivos 14/15): descarta o que não pertence à
     //    categoria pedida e qualquer mídia/música. Anti-resultado-ridículo.
     //    Reaproveita o conhecimento já extraído (Obj 9 — sem recalcular).
-    const { kept, discarded } = validateResults({ category: preKnowledge.category, brand: preKnowledge.brand, text: effectiveText }, priceFiltered);
+    const { kept, discarded } = validateResults({ category: preKnowledge.category, brand: preKnowledge.brand, text: stripBudget(effectiveText) }, priceFiltered);
     if (discarded.length > 0) {
       log.info("search quality filtered", { correlationId, kept: kept.length, discarded: discarded.length });
     }
