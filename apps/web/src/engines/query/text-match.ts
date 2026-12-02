@@ -96,3 +96,23 @@ export function findPhrase(text: string, phrases: readonly string[]): string | n
 export function matchingPhrases(text: string, phrases: readonly string[]): string[] {
   return phrases.filter((p) => unorderedPhraseMatch(text, p));
 }
+
+/**
+ * Código de modelo com afixo de loja (Cobertura de Busca, 03/12/2026):
+ * "520bt" casa com "T520BTB" (JBL Tune 520BT preto = T520BT + B). Só para
+ * códigos com letra E dígito e 4+ caracteres, e no máximo UMA letra antes e
+ * UMA depois — "s24" (curto) nunca casa com "s24fe", e sufixo numérico
+ * ("520bt2") nunca casa.
+ */
+export function modelCodeIn(text: string, token: string): boolean {
+  const t = token.toLowerCase().replace(/[^a-z0-9]/g, "");
+  if (t.length < 4 || !/[a-z]/.test(t) || !/\d/.test(t)) return false;
+  const words = text.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").split(/[^a-z0-9]+/);
+  return words.some((w) => {
+    const i = w.indexOf(t);
+    if (i < 0) return false;
+    const pre = w.slice(0, i);
+    const suf = w.slice(i + t.length);
+    return pre.length <= 1 && suf.length <= 1 && /^[a-z]*$/.test(pre) && /^[a-z]*$/.test(suf);
+  });
+}

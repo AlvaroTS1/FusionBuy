@@ -22,6 +22,7 @@ import type { RankedProduct } from "@/engines/ranking/ranking-engine";
 import type { Offer, Product } from "@/engines/product-index/types";
 import { extractIdentity, normalizeGtin, type ProductIdentity } from "@/engines/price-integrity/identity";
 import { canonicalTokens } from "@/engines/query/tokenizer";
+import { modelCodeIn } from "@/engines/query/text-match";
 import { deaccentLower } from "@/engines/query/normalize";
 import { sourceInfo } from "@/engines/connectors/source-info";
 
@@ -159,7 +160,7 @@ export function assessRelevance(p: Product, q: QueryProfile): RelevanceAssessmen
   // Unidade escrita de outro jeito ('50"' × "50 polegadas", "4L" × "4 litros")
   // conta como presente quando a MEDIDA pedida está confirmada no anúncio.
   const measureConfirmed = Object.entries(q.identity.measures).some(([k, v]) => id.measures[k] === v);
-  const matched = q.tokens.filter((t) => titleTokens.has(t) || (measureConfirmed && UNIT_TOKENS.has(t)));
+  const matched = q.tokens.filter((t) => titleTokens.has(t) || (measureConfirmed && UNIT_TOKENS.has(t)) || modelCodeIn(p.title, t));
   const coverage = q.tokens.length ? matched.length / q.tokens.length : 0;
   const conflicts: string[] = [];
 

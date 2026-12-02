@@ -1,5 +1,5 @@
 import { deaccentLower } from "@/engines/query/normalize";
-import { hasWord, findWord, matchingWords, unorderedPhraseMatch, matchingPhrases } from "@/engines/query/text-match";
+import { hasWord, findWord, matchingWords, unorderedPhraseMatch, matchingPhrases, modelCodeIn } from "@/engines/query/text-match";
 import { detectCategoryStrict, extractKnowledge, type BroadCategory } from "@/engines/product-knowledge";
 import type { Product } from "@/engines/product-index/types";
 
@@ -703,9 +703,9 @@ export function evaluateProductIntent(query: { text?: string; category: BroadCat
   const consoleHardwareHit = desiredCategory === "games" ? firstMatch(candidateText, CONSOLE_HARDWARE_TERMS) : null;
   const specificTokens = buildSpecificTokens(normalizedQuery, query.brand ? normalizeText(query.brand) : null, desiredCategory);
   const specific = isSpecificQuery(normalizedQuery, specificTokens);
-  const specificMatches = specificTokens.filter((token) => hasTerm(candidateText, token));
+  const specificMatches = specificTokens.filter((token) => hasTerm(candidateText, token) || modelCodeIn(candidateText, token));
   const digitTokens = specificTokens.filter((token) => /\d/.test(token));
-  const digitMiss = digitTokens.some((token) => !hasTerm(candidateText, token));
+  const digitMiss = digitTokens.some((token) => !hasTerm(candidateText, token) && !modelCodeIn(candidateText, token));
 
   let score = 50;
   const reasons: string[] = [];

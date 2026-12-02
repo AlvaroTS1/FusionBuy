@@ -9,6 +9,9 @@ process.env.DATABASE_URL = process.env.DATABASE_URL || "postgresql://u:p@localho
 import { PrismaFeedStore } from "../src/engines/feed/store";
 import { accentVariants, phraseWords } from "../src/engines/query/lexicon";
 import { validateResults } from "../src/engines/search-quality";
+import { modelCodeIn } from "../src/engines/query/text-match";
+
+const prodOf = (title: string) => ({ id: title, title, description: "", brand: { id: "", name: "", slug: "" }, category: { id: "", name: "", slug: "" }, imageUrl: "", attributes: {}, rating: 4, ratingCount: 1, popularity: 1, offers: [{ id: "o", store: "x", connector: "awin-feed", priceBRL: 100, url: "", inStock: true, freeShipping: false, installments: null }] } as any);
 
 let passed = 0, failed = 0;
 const check = (n: string, c: boolean) => { if (c) { passed++; console.log(`  PASS · ${n}`); } else { failed++; console.log(`  FAIL · ${n}`); } };
@@ -139,6 +142,16 @@ async function run() {
     check("console PS5 'Bundle' não é acessório", keeps("PlayStation 5", "Console Playstation 5 Sony CFI-2014 Slim Bundle 1 Com Leitor Mídia SSD"));
     check("'Skin Cover Bundle' continua acessório", !keeps("PlayStation 5", "Sony PlayStation 5 Skin Cover Bundle"));
   }
+
+  console.log("\n[7] Código de modelo com afixo da loja");
+  check("520bt casa com T520BTB", modelCodeIn("JBL Tune T520BTB Bluetooth", "520bt"));
+  check("s24 (curto) não casa com S24FE", !modelCodeIn("Galaxy S24FE 128GB", "s24"));
+  check("520bt não casa com 520bt2 (sufixo numérico)", !modelCodeIn("Fone 520BT2", "520bt"));
+  check("4060 (só dígitos) não usa a regra de afixo", !modelCodeIn("RTX 4060Ti", "4060"));
+  check("a515 não casa com xa515yz (afixo longo)", !modelCodeIn("Notebook XA515YZ", "a515"));
+  const keepsJbl = (t: string) => validateResults({ category: null, brand: null, text: "fone JBL Tune 520BT preto" }, [prodOf(t)]).kept.length === 1;
+  check("JBL Tune 520BT preto mantém o T520BTB", keepsJbl("Fone de Ouvido / Headphones JBL Tune T520BTB Bluetooth Pure Bass com Microfone"));
+  check("JBL Tune 520BT continua recusando Tune 720BT", !keepsJbl("Fone JBL Tune 720BT Preto"));
 
   console.log(`\nRESULTADO: ${passed} passaram, ${failed} falharam\n`);
   if (failed > 0) process.exit(1);
