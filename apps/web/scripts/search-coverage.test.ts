@@ -8,6 +8,7 @@
 process.env.DATABASE_URL = process.env.DATABASE_URL || "postgresql://u:p@localhost:5432/db";
 import { PrismaFeedStore } from "../src/engines/feed/store";
 import { accentVariants, phraseWords } from "../src/engines/query/lexicon";
+import { validateResults } from "../src/engines/search-quality";
 
 let passed = 0, failed = 0;
 const check = (n: string, c: boolean) => { if (c) { passed++; console.log(`  PASS · ${n}`); } else { failed++; console.log(`  FAIL · ${n}`); } };
@@ -129,6 +130,14 @@ async function run() {
     const { store: s3 } = storeWith(CATALOG);
     const r3 = await s3.search({ keywords: ["intel core i5"] });
     check("frase única (sem AND) também casa por palavras no OR", titles(r3).some((t) => t.includes("VivoBook")));
+  }
+
+  console.log("\n[6] Filtros de qualidade sobre títulos reais");
+  {
+    const prodOf = (title: string) => ({ id: title, title, description: "", brand: { id: "", name: "", slug: "" }, category: { id: "", name: "", slug: "" }, imageUrl: "", attributes: {}, rating: 4, ratingCount: 1, popularity: 1, offers: [{ id: "o", store: "x", connector: "awin-feed", priceBRL: 100, url: "", inStock: true, freeShipping: false, installments: null }] } as any);
+    const keeps = (q: string, t: string) => validateResults({ category: null, brand: null, text: q }, [prodOf(t)]).kept.length === 1;
+    check("console PS5 'Bundle' não é acessório", keeps("PlayStation 5", "Console Playstation 5 Sony CFI-2014 Slim Bundle 1 Com Leitor Mídia SSD"));
+    check("'Skin Cover Bundle' continua acessório", !keeps("PlayStation 5", "Sony PlayStation 5 Skin Cover Bundle"));
   }
 
   console.log(`\nRESULTADO: ${passed} passaram, ${failed} falharam\n`);

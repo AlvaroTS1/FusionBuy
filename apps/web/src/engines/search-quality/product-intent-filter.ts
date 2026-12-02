@@ -43,11 +43,14 @@ const STOPWORDS = new Set([
  */
 export type SecondaryRole = "accessory" | "replacement_part" | "packaging" | "media" | "toy" | "service";
 
+// "bundle" saiu (Cobertura de Busca, 03/12/2026): no varejo é o PRODUTO com
+// brinde ("Console Playstation 5 Slim Bundle") — o PS5 real era descartado
+// como acessório. Bundle de acessórios continua pego por capa/skin/cover.
 export const ACCESSORY_TERMS = [
   "accessories", "accessory", "accesorio", "accesorios", "adaptador", "adaptador usb", "adapter", "adhesive",
   "adesivo", "airtag holder", "almohadilla", "almofada", "analogue stick", "analog stick", "arm", "arm band",
   "armario", "aro", "aux cable", "bag", "baguette", "band", "bandeja", "battery", "bateria", "bezel", "bolsa",
-  "bolso", "borracha", "bracelet", "brazo", "bumper", "bundle", "cable", "cabo",
+  "bolso", "borracha", "bracelet", "brazo", "bumper", "cable", "cabo",
   "cabo de energia", "cabo displayport", "cabo hdmi", "cabo lightning", "cabo usb", "cadarco", "cadarcos",
   "caja", "cam protector", "camera protector", "cap", "capa", "capinha", "car charger", "carcaca", "carregador",
   "case", "charger", "charging dock", "charging pad", "charging station", "chassis", "cleaner", "cloth", "cobertor",
