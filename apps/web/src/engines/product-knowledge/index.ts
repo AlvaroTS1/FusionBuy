@@ -45,10 +45,20 @@ export interface ProductKnowledge {
 /** Linha mais longa primeiro: "galaxy watch" vence "galaxy". */
 const MODEL_LINES_LONGEST_FIRST = Object.entries(MODEL_LINES).sort((a, b) => b[0].length - a[0].length);
 
+/** Palavras que dizem sem ambiguidade QUE aparelho é ("caixa" fica de fora: "iPhone caixa lacrada"). */
+const DEVICE_TYPE_TOKENS = ["relogio", "smartwatch", "fone", "headphone", "headset", "tablet", "notebook"];
+
 /** Objetivo 7 — categoria ampla. Modelo tem prioridade sobre token solto. */
 export function detectCategory(normalized: string): { category: BroadCategory; source: "token" | "model" } | null {
   for (const [line, info] of MODEL_LINES_LONGEST_FIRST) {
-    if (phrasePresent(normalized, line)) return { category: info.category, source: "model" };
+    if (!phrasePresent(normalized, line)) continue;
+    // Tipo de aparelho ESCRITO que o fabricante da linha também faz vence a
+    // categoria padrão da linha: a consulta chega reescrita como "galaxy
+    // relógio" (etapa 3, 02/12/2026) e os Galaxy Watch eram descartados como
+    // "não é celular". "Notebook RTX" não muda: NVIDIA não faz notebook.
+    const explicit = DEVICE_TYPE_TOKENS.find((t) => phrasePresent(normalized, t) && CATEGORY_TOKENS[t] && CATEGORY_TOKENS[t] !== info.category);
+    if (explicit && BRAND_MAKES[info.maker]?.has(CATEGORY_TOKENS[explicit])) return { category: CATEGORY_TOKENS[explicit], source: "token" };
+    return { category: info.category, source: "model" };
   }
   // Ordena chaves da mais longa para a mais curta (multi-palavra ganha).
   const keys = Object.keys(CATEGORY_TOKENS).sort((a, b) => b.length - a.length);
