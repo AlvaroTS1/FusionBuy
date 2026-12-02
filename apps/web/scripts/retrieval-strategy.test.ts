@@ -52,13 +52,15 @@ async function run() {
     check("1 keyword só -> 1 chamada (sem AND desnecessário)", calls.length === 1);
   }
 
-  console.log("\n[3] Marca + 1 keyword: AND roda (marca sempre ancora)");
+  console.log("\n[3] Marca escrita + 1 keyword: AND roda (marca escrita sempre ancora)");
   {
     const store: any = new PrismaFeedStore();
     const calls: any[] = [];
     store.prisma = { feedProduct: { findMany: async ({ where, take }: any) => { calls.push({ where, take }); return Array.from({ length: 50 }, (_, i) => row(String(i), "Tenis Nike Air Max " + i, "Nike", "Calcados")); } } };
-    await store.search({ keywords: ["tenis"], brand: "Nike" });
-    check("marca ancora o AND mesmo com 1 keyword de refino", JSON.stringify(calls[0].where).includes('"AND"'));
+    // "tênis nike": o Intent Engine devolve a marca também nas palavras-chave.
+    // Marca só inferida (fora das palavras) não ancora — ver search-coverage.test.ts.
+    await store.search({ keywords: ["tenis", "Nike"], brand: "Nike" });
+    check("marca ancora o AND mesmo com 1 keyword de refino", JSON.stringify(calls[0].where).includes('"AND"') && JSON.stringify(calls[0].where).includes("Nike"));
     check("pool suficiente -> sem chamada de fallback", calls.length === 1);
   }
 

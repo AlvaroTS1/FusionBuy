@@ -82,9 +82,6 @@ export interface FeedProductStore {
   totalProductCount(): Promise<number>;
 }
 
-/** Abaixo disto a 1ª tentativa (ancorada na marca inferida) é considerada pobre. */
-const CASCADE_MIN_RESULTS = 10;
-
 /** A marca aparece nas palavras que o usuário escreveu? (então nunca é removida) */
 function brandWrittenInKeywords(query: ProductQuery): boolean {
   if (!query.brand) return false;
@@ -298,23 +295,20 @@ export class PrismaFeedStore implements FeedProductStore {
    * curto/comum não afoga mais o SEARCH_LIMIT com linhas de outras marcas.
    */
   /**
-   * BUSCA EM CASCATA (Cobertura de Busca, 03/12/2026). A marca que o Intent
-   * Engine INFERE do modelo ("RTX 4060" → NVIDIA, "PlayStation 5" → Sony)
-   * ancorava a busca e zerava o pool: as lojas cadastram a marca como
+   * MARCA INFERIDA NÃO ANCORA (Cobertura de Busca, 03/12/2026). A marca que
+   * o Intent Engine INFERE do modelo ("RTX 4060" → NVIDIA, "PlayStation 5" →
+   * Sony) ancorava a busca e zerava o pool: as lojas cadastram a marca como
    * "Inno3D"/"PNY"/"PlayStation". Evidência em produção: "rtx" sem marca
    * achava 41, "geforce" (marca NVIDIA) achava 0; "playstation" achava 2
    * consoles PS5, "PlayStation 5" (marca Sony) achava 0.
-   * Regra: marca ESCRITA pelo usuário nunca é removida. Marca só inferida
-   * ancora a 1ª tentativa; se ela trouxer pouco, a 2ª roda sem âncora e
-   * SOMA ao resultado. Quem decide se o produto é o certo continua sendo a
-   * relevância (modelo, capacidade, voltagem…) — nada é trocado por outro.
+   * Regra: marca ESCRITA pelo usuário ancora (e nunca é removida); marca só
+   * inferida não entra no SQL — o modelo já é seletivo. Uma passada só (sem
+   * 2ª tentativa sequencial, que dobraria as varreduras da tabela). Quem
+   * decide se o produto é o certo continua sendo a relevância.
    */
   async search(query: ProductQuery): Promise<Product[]> {
-    const first = await this.searchOnce(query);
-    if (!query.brand || first.length >= CASCADE_MIN_RESULTS || brandWrittenInKeywords(query)) return first;
-    const second = await this.searchOnce({ ...query, brand: undefined, fskeBoostTerms: [] });
-    const seen = new Set(first.map((p) => p.id));
-    return [...first, ...second.filter((p) => !seen.has(p.id))];
+    if (query.brand && !brandWrittenInKeywords(query)) return this.searchOnce({ ...query, brand: undefined, fskeBoostTerms: [] });
+    return this.searchOnce(query);
   }
 
   private async searchOnce(query: ProductQuery): Promise<Product[]> {

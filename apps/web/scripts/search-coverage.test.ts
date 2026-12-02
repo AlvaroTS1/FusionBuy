@@ -69,12 +69,12 @@ async function run() {
   check("frase vira palavras sem preposição", JSON.stringify(phraseWords("placa de vídeo")) === '["placa","vídeo"]');
   check("frase com marca registrada", JSON.stringify(phraseWords("Intel® Core™ i5")) === '["intel","core","i5"]');
 
-  console.log("\n[2] Marca inferida não zera a busca (cascata)");
+  console.log("\n[2] Marca inferida não ancora o SQL; marca escrita ancora");
   {
     const { store, calls } = storeWith(CATALOG);
     const r = await store.search({ keywords: ["PlayStation 5", "console"], brand: "Sony" });
     check("PlayStation 5 (marca Sony inferida) acha o console", titles(r).some((t) => t.startsWith("Console Playstation 5")));
-    check("1ª tentativa é ancorada na marca", JSON.stringify(calls[0]).includes("Sony"));
+    check("marca inferida (Sony) não entra no SQL — uma passada só", calls.length <= 2 && !JSON.stringify(calls).includes("Sony"));
   }
   {
     const { store } = storeWith(CATALOG);
