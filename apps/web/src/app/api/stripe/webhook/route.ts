@@ -15,6 +15,7 @@ import { config } from "@/kernel/config";
 import { logger } from "@/kernel/logger";
 import { getStripe } from "@/engines/billing/billing";
 import { processStripeEvent } from "@/engines/billing/stripe-events";
+import { titan } from "@/lib/titan";
 
 export const dynamic = "force-dynamic";
 
@@ -41,6 +42,7 @@ export async function POST(req: Request) {
     event = stripe.webhooks.constructEvent(rawBody, signature, webhookSecret);
   } catch (err) {
     log.warn("assinatura de webhook INVÁLIDA — rejeitado", { err: String(err) });
+    await titan.relatar("security", "ALTO", "APOLO: webhook Stripe com assinatura inválida", { origem: titan.codigoIp(req) }, { agrupar: "stripe_sig" });
     return NextResponse.json({ error: "assinatura inválida" }, { status: 400 });
   }
 

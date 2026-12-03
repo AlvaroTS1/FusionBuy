@@ -220,3 +220,13 @@ model PriceAlert {
   @@index([userId])
   @@index([productId])
 }
+
+// TITAN — fila durável da sentinela APOLO (eventos de segurança aguardando entrega à central). Aditivo.
+model TitanFila {
+  nonce    String   @id
+  item     Json
+  criadoEm DateTime @default(now()) @map("criado_em")
+
+  @@index([criadoEm])
+  @@map("titan_fila")
+}

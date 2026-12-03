@@ -8,6 +8,7 @@
  * Fail-closed: sem segredo configurado, ninguém passa.
  */
 import { timingSafeEqual } from "crypto";
+import { titan } from "./titan";
 
 function safeEqual(a: string, b: string): boolean {
   const ba = Buffer.from(a);
@@ -19,5 +20,8 @@ export function isAdminRequest(req: Request): boolean {
   const secret = process.env.FEED_ADMIN_SECRET?.trim();
   if (!secret) return false;
   const provided = req.headers.get("x-admin-secret") ?? req.headers.get("x-feed-admin-secret");
-  return Boolean(provided) && safeEqual(provided!, secret);
+  const ok = Boolean(provided) && safeEqual(provided!, secret);
+  // TITAN: segredo de admin ERRADO (tentativa, não mera ausência) vira evento da sentinela APOLO
+  if (provided && !ok) void titan.relatar("auth_fail", "MEDIO", "APOLO: segredo de admin incorreto", { rota: new URL(req.url).pathname, origem: titan.codigoIp(req) }, { agrupar: "admin_fail" });
+  return ok;
 }

@@ -29,6 +29,7 @@
  * ou timeout com outro. Ver src/engines/feed/orchestrator.ts.
  */
 import { NextResponse } from "next/server";
+import { titan } from "@/lib/titan";
 import { FeedRegistry } from "@/engines/feed/registry";
 import { feedConfig } from "@/engines/feed/config";
 import { FeedOrchestrator } from "@/engines/feed/orchestrator";
@@ -58,6 +59,7 @@ export async function GET(req: Request) {
   const cronSecret = process.env.CRON_SECRET;
   const auth = req.headers.get("authorization");
   if (!cronSecret || auth !== `Bearer ${cronSecret}`) {
+    if (auth) await titan.relatar("auth_fail", "MEDIO", "APOLO: cron do feed com segredo incorreto", { origem: titan.codigoIp(req) }, { agrupar: "feed_cron_fail" });
     return NextResponse.json({ error: "não autorizado" }, { status: 401 });
   }
 
@@ -76,6 +78,7 @@ export async function POST(req: Request) {
   const secret = feedConfig.adminSecret();
   const provided = req.headers.get("x-feed-admin-secret");
   if (!secret || provided !== secret) {
+    if (provided) await titan.relatar("auth_fail", "MEDIO", "APOLO: segredo de admin do feed incorreto", { origem: titan.codigoIp(req) }, { agrupar: "feed_admin_fail" });
     return NextResponse.json({ error: "não autorizado" }, { status: 401 });
   }
 
