@@ -55,7 +55,7 @@ export function rateLimit(req: Request, bucketName: string, limit: number, windo
     b.count += 1;
     if (b.count > limit) {
       // TITAN: só no 1º excesso da janela (o relatar ainda agrupa por 60 s)
-      if (b.count === limit + 1) void titan.relatar("rate_limit", "BAIXO", `APOLO: limite excedido (${bucketName})`, { balde: bucketName, limite: limit, janela_s: windowSec, origem: titan.codigoIp(req) }, { agrupar: "rl:" + bucketName });
+      if (b.count === limit + 1) titan.relatarAoFundo("rate_limit", "BAIXO", `APOLO: limite excedido (${bucketName})`, { balde: bucketName, limite: limit, janela_s: windowSec, origem: titan.codigoIp(req) }, { agrupar: "rl:" + bucketName });
       return { ok: false, retryAfterSec: Math.max(1, Math.ceil((b.resetAt - now) / 1000)) };
     }
     return { ok: true, retryAfterSec: 0 };

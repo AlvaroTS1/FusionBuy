@@ -22,6 +22,6 @@ export function isAdminRequest(req: Request): boolean {
   const provided = req.headers.get("x-admin-secret") ?? req.headers.get("x-feed-admin-secret");
   const ok = Boolean(provided) && safeEqual(provided!, secret);
   // TITAN: segredo de admin ERRADO (tentativa, não mera ausência) vira evento da sentinela APOLO
-  if (provided && !ok) void titan.relatar("auth_fail", "MEDIO", "APOLO: segredo de admin incorreto", { rota: new URL(req.url).pathname, origem: titan.codigoIp(req) }, { agrupar: "admin_fail" });
+  if (provided && !ok) titan.relatarAoFundo("auth_fail", "MEDIO", "APOLO: segredo de admin incorreto", { rota: new URL(req.url).pathname, origem: titan.codigoIp(req) }, { agrupar: "admin_fail" });
   return ok;
 }

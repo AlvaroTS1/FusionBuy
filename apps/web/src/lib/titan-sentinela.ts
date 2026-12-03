@@ -112,6 +112,15 @@ export function criarSentinela(cfg: { id: string; fila: () => FilaTitan; segredo
     } catch { /* nunca propaga */ }
   }
 
+  /** Para pontos SÍNCRONOS do app: não espera, mas pede à plataforma (Vercel waitUntil) para concluir o envio após a resposta. */
+  function relatarAoFundo(...args: Parameters<typeof relatar>): void {
+    const p = relatar(...args);
+    try {
+      const ctx = (globalThis as Record<symbol, { get?: () => { waitUntil?: (p: Promise<unknown>) => void } } | undefined>)[Symbol.for("@vercel/request-context")]?.get?.();
+      if (ctx?.waitUntil) ctx.waitUntil(p);
+    } catch { /* fora da Vercel: segue em segundo plano */ }
+  }
+
   /** Código pseudônimo do IP (não reversível sem o segredo da sentinela). */
   function codigoIp(req: Request): string {
     const ip = (req.headers.get("x-forwarded-for") || "").split(",")[0].trim() || req.headers.get("x-real-ip") || "";
@@ -129,5 +138,5 @@ export function criarSentinela(cfg: { id: string; fila: () => FilaTitan; segredo
     return calc.length === sig.length && createHmac("sha256", "x").update(calc).digest("hex") === createHmac("sha256", "x").update(sig).digest("hex");
   }
 
-  return { id: cfg.id, relatar, esvaziar, codigoIp, pulsoValido, ligada: () => Boolean(segredo()) };
+  return { id: cfg.id, relatar, relatarAoFundo, esvaziar, codigoIp, pulsoValido, ligada: () => Boolean(segredo()) };
 }
